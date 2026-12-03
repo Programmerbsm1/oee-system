@@ -16,22 +16,28 @@ function getDefaultPolaShift(dateStr) {
   return day === 6 ? "300" : "480";
 }
 
+function calcDiffMinutes(startStr, endStr) {
+  if (!startStr || !endStr) return 0;
+  const [sh, sm] = startStr.split(":").map(Number);
+  const [eh, em] = endStr.split(":").map(Number);
+  if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return 0;
+  let diff = (eh * 60 + em) - (sh * 60 + sm);
+  if (diff < 0) diff += 1440; // dukung pergantian hari pada Shift 3 (misal 23:45 -> 00:15)
+  return diff;
+}
+
 export function initForm(appState) {
   currentState = appState;
   const container = document.getElementById("tabInput");
   if (!container) return;
 
-  const { divisionInfo, products, lossesDictionary } = appState.initData;
+  const { divisionInfo, lossesDictionary } = appState.initData;
   const today = new Date().toISOString().split("T")[0];
   const defaultWeek = getISOWeek(today);
   const defaultPola = getDefaultPolaShift(today);
 
   const machineOptions = divisionInfo.mesin
     .map((m) => `<option value="${m}">${m}</option>`)
-    .join("");
-
-  const productDatalist = products
-    .map((p) => `<option value="${p.kode}">Speed: ${p.speed} kg/menit</option>`)
     .join("");
 
   const lossDatalist = lossesDictionary
@@ -82,10 +88,10 @@ export function initForm(appState) {
       .item-box {
         border: 2px solid #111827;
         background: #F8FAFC;
-        margin-bottom: 16px;
+        margin-bottom: 18px;
       }
       .item-box-header {
-        background: #111827;
+        background: #0F172A;
         color: #FFFFFF;
         padding: 10px 14px;
         display: flex;
@@ -97,14 +103,48 @@ export function initForm(appState) {
       .item-box-body {
         padding: 14px;
       }
+      .loss-table-wrap {
+        overflow-x: auto;
+      }
+      .loss-sheet-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 720px;
+        background: #FFFFFF;
+      }
+      .loss-sheet-table th {
+        background: #E2E8F0;
+        border: 2px solid #111827;
+        padding: 8px;
+        font-size: 0.88rem;
+        font-weight: 800;
+        text-align: center;
+      }
+      .loss-sheet-table td {
+        border: 2px solid #111827;
+        padding: 4px;
+      }
+      .loss-sheet-table input, .loss-sheet-table select {
+        width: 100%;
+        height: 42px;
+        padding: 4px 8px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        border: 1px solid #CBD5E1;
+        background: #FFFFFF;
+      }
+      .loss-sheet-table input[readonly] {
+        background: #F1F5F9;
+        text-align: center;
+        font-weight: 800;
+      }
     </style>
 
-    <datalist id="productList">${productDatalist}</datalist>
     <datalist id="lossList">${lossDatalist}</datalist>
 
-    <!-- BANNER STATUS WAKTU OTOMATIS -->
+    <!-- BANNER STATUS WORKING TIME OTOMATIS -->
     <div id="timeStatusBanner" class="time-banner">
-      TARGET SHIFT: ${defaultPola} MENIT | TERPAKAI: 0 MENIT | SISA: ${defaultPola} MENIT
+      TARGET SHIFT: ${defaultPola} MENIT | TOTAL WORKING TIME: 0 MENIT | SISA: ${defaultPola} MENIT
     </div>
 
     <!-- KARTU 1: IDENTITAS PRODUKSI -->
@@ -146,7 +186,7 @@ export function initForm(appState) {
       </div>
     </div>
 
-    <!-- KARTU 2: DATA OUTPUT PRODUK -->
+    <!-- KARTU 2: DATA OUTPUT PRODUKSI -->
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px;">
         <h2 style="font-size:1.15rem; font-weight:800;">2. OUTPUT PRODUKSI</h2>
@@ -155,14 +195,12 @@ export function initForm(appState) {
       <div id="prodRowsContainer"></div>
     </div>
 
-    <!-- KARTU 3: DATA LOSSES / DOWNTIME -->
+    <!-- KARTU 3: CATATAN LOSSES PER PRODUK -->
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px;">
-        <h2 style="font-size:1.15rem; font-weight:800;">3. CATATAN LOSSES (8 BIG LOSSES)</h2>
-        <button type="button" id="btnAddLoss" class="btn btn-primary" style="min-height:42px; padding:6px 14px;">+ LOSSES</button>
+      <div style="border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px;">
+        <h2 style="font-size:1.15rem; font-weight:800;">3. CATATAN LOSSES / KEGIATAN PER PRODUK</h2>
       </div>
-      <div id="lossRowsContainer"></div>
-      <p id="emptyLossHint" style="color:#475569; font-weight:600;">Belum ada catatan losses. Klik "+ LOSSES" jika terjadi downtime.</p>
+      <div id="lossBlocksContainer"></div>
     </div>
 
     <!-- TOMBOL SIMPAN UTAMA -->
@@ -184,46 +222,40 @@ export function initForm(appState) {
   });
 
   inpPolaShift.addEventListener("change", recalculateTimeBalance);
-
-  document.getElementById("btnAddProd").addEventListener("click", () => addProductRow());
-  document.getElementById("btnAddLoss").addEventListener("click", () => addLossRow());
+  document.getElementById("btnAddProd").addEventListener("click", () => addProductAndLossBlock());
   document.getElementById("btnSubmitForm").addEventListener("click", handleSubmitForm);
 
-  addProductRow();
+  // Buat 1 blok Produk 1 + tabel Losses Produk 1 secara default
+  addProductAndLossBlock();
   recalculateTimeBalance();
 }
 
-function refreshProductLabelsAndDropdowns() {
+function syncProductIndices() {
   const prodRows = document.querySelectorAll(".prod-row");
-  const optionsHtml = [];
+  const lossBlocks = document.querySelectorAll(".loss-block");
 
   prodRows.forEach((row, idx) => {
     const num = idx + 1;
-    const titleEl = row.querySelector(".prod-row-title");
-    if (titleEl) titleEl.textContent = `PRODUK ${num}`;
+    const prodVal = row.querySelector(".inp-produk").value.trim();
+    row.querySelector(".prod-row-title").textContent = `PRODUK ${num}`;
 
-    const prodName = row.querySelector(".inp-produk").value.trim();
-    const labelText = prodName ? `PRODUK ${num} (${prodName})` : `PRODUK ${num}`;
-    optionsHtml.push(`<option value="${labelText}">${labelText}</option>`);
-  });
-
-  document.querySelectorAll(".inp-loss-produk").forEach((sel) => {
-    const prevVal = sel.value;
-    sel.innerHTML = optionsHtml.join("");
-    if ([...sel.options].some((o) => o.value === prevVal)) {
-      sel.value = prevVal;
+    if (lossBlocks[idx]) {
+      lossBlocks[idx].querySelector(".loss-block-title").textContent = prodVal
+        ? `PRODUK ${num} — ${prodVal}`
+        : `PRODUK ${num}`;
     }
   });
 }
 
-function addProductRow() {
-  const container = document.getElementById("prodRowsContainer");
-  const nextNum = container.querySelectorAll(".prod-row").length + 1;
+function addProductAndLossBlock() {
+  const prodContainer = document.getElementById("prodRowsContainer");
+  const lossContainer = document.getElementById("lossBlocksContainer");
+  const nextNum = prodContainer.querySelectorAll(".prod-row").length + 1;
 
-  const row = document.createElement("div");
-  row.className = "prod-row item-box";
-
-  row.innerHTML = `
+  // 1. Blok Input Produk
+  const prodRow = document.createElement("div");
+  prodRow.className = "prod-row item-box";
+  prodRow.innerHTML = `
     <div class="item-box-header">
       <span class="prod-row-title">PRODUK ${nextNum}</span>
       <button type="button" class="btn btn-danger btn-remove-prod" style="min-height:34px; padding:2px 10px; font-size:0.85rem;">HAPUS</button>
@@ -232,7 +264,7 @@ function addProductRow() {
       <div class="oee-grid-3" style="margin-bottom:14px;">
         <div class="oee-field">
           <label>ITEM PRODUK</label>
-          <input type="text" list="productList" class="inp-produk" placeholder="Pilih / ketik item produk">
+          <input type="text" class="inp-produk" placeholder="Ketik item produk">
         </div>
         <div class="oee-field">
           <label>SPEED (KG/MENIT)</label>
@@ -258,141 +290,153 @@ function addProductRow() {
         </div>
         <div class="oee-field">
           <label>WORKING TIME (MENIT)</label>
-          <input type="number" class="inp-wt-prod" placeholder="Menit jalan">
+          <input type="number" class="inp-wt-prod" placeholder="Menit">
         </div>
       </div>
     </div>
   `;
 
-  const inpProduk = row.querySelector(".inp-produk");
-  const inpSpeed = row.querySelector(".inp-speed");
+  // 2. Blok Tabel Losses Pasangan untuk Produk tersebut
+  const lossBlock = document.createElement("div");
+  lossBlock.className = "loss-block item-box";
+  lossBlock.innerHTML = `
+    <div class="item-box-header">
+      <span class="loss-block-title">PRODUK ${nextNum}</span>
+      <button type="button" class="btn btn-primary btn-add-loss-row" style="min-height:34px; padding:2px 10px; font-size:0.85rem;">+ BARIS</button>
+    </div>
+    <div class="item-box-body loss-table-wrap">
+      <table class="loss-sheet-table">
+        <thead>
+          <tr>
+            <th style="width:125px;">Dari (Jam)</th>
+            <th style="width:125px;">Sampai (Jam)</th>
+            <th style="width:85px;">Menit</th>
+            <th>Keterangan Kegiatan</th>
+            <th style="width:185px;">Tipe Losess</th>
+            <th style="width:46px;"></th>
+          </tr>
+        </thead>
+        <tbody class="loss-tbody"></tbody>
+      </table>
+    </div>
+  `;
 
-  inpProduk.addEventListener("input", () => {
-    const val = inpProduk.value.trim().toUpperCase();
-    const found = currentState.initData.products.find((p) => p.kode.toUpperCase() === val);
-    if (found) inpSpeed.value = found.speed;
-    refreshProductLabelsAndDropdowns();
+  const tbody = lossBlock.querySelector(".loss-tbody");
+  // Tambah 3 baris kosong awal persis seperti lembar spreadsheet
+  for (let i = 0; i < 3; i++) {
+    appendLossTableRow(tbody);
+  }
+
+  lossBlock.querySelector(".btn-add-loss-row").addEventListener("click", () => {
+    appendLossTableRow(tbody);
   });
 
-  row.querySelector(".inp-wt-prod").addEventListener("input", recalculateTimeBalance);
+  prodRow.querySelector(".inp-produk").addEventListener("input", syncProductIndices);
+  prodRow.querySelector(".inp-wt-prod").addEventListener("input", recalculateTimeBalance);
 
-  row.querySelector(".btn-remove-prod").addEventListener("click", () => {
+  prodRow.querySelector(".btn-remove-prod").addEventListener("click", () => {
     if (document.querySelectorAll(".prod-row").length > 1) {
-      row.remove();
-      refreshProductLabelsAndDropdowns();
+      prodRow.remove();
+      lossBlock.remove();
+      syncProductIndices();
       recalculateTimeBalance();
     }
   });
 
-  container.appendChild(row);
-  refreshProductLabelsAndDropdowns();
+  prodContainer.appendChild(prodRow);
+  lossContainer.appendChild(lossBlock);
+  syncProductIndices();
   recalculateTimeBalance();
 }
 
-function addLossRow() {
-  const container = document.getElementById("lossRowsContainer");
-  const hint = document.getElementById("emptyLossHint");
-  if (hint) hint.classList.add("hidden");
-
-  const nextNum = container.querySelectorAll(".loss-row").length + 1;
-  const row = document.createElement("div");
-  row.className = "loss-row item-box";
-  row.style.background = "#FEF2F2";
-
-  row.innerHTML = `
-    <div class="item-box-header" style="background:#991B1B;">
-      <span class="loss-row-title">LOSSES ${nextNum}</span>
-      <button type="button" class="btn btn-danger btn-remove-loss" style="min-height:34px; padding:2px 10px; font-size:0.85rem; background:#FFFFFF; color:#111827;">HAPUS</button>
-    </div>
-    <div class="item-box-body">
-      <div class="oee-grid-4">
-        <div class="oee-field">
-          <label>UNTUK PRODUK</label>
-          <select class="inp-loss-produk"></select>
-        </div>
-        <div class="oee-field">
-          <label>KETERANGAN LOSSES</label>
-          <input type="text" list="lossList" class="inp-loss-ket" placeholder="Pilih / ketik penyebab">
-        </div>
-        <div class="oee-field">
-          <label>KATEGORI 8 BIG LOSSES</label>
-          <select class="inp-loss-kat">
-            <option value="START UP">START UP</option>
-            <option value="CHANGE JIG">CHANGE JIG</option>
-            <option value="SPEED LOSS">SPEED LOSS</option>
-            <option value="DEFECT LOSS">DEFECT LOSS</option>
-            <option value="OTHER LOSS">OTHER LOSS</option>
-            <option value="FAILURE">FAILURE</option>
-            <option value="SETUP LOSS">SETUP LOSS</option>
-            <option value="MINOR STOP">MINOR STOP</option>
-          </select>
-        </div>
-        <div class="oee-field">
-          <label>DURASI (MENIT)</label>
-          <input type="number" class="inp-loss-durasi" placeholder="0">
-        </div>
-      </div>
-    </div>
+function appendLossTableRow(tbody) {
+  const tr = document.createElement("tr");
+  tr.className = "loss-tr";
+  tr.innerHTML = `
+    <td><input type="time" class="inp-jam-dari"></td>
+    <td><input type="time" class="inp-jam-sampai"></td>
+    <td><input type="number" class="inp-menit-loss" value="0" readonly></td>
+    <td><input type="text" list="lossList" class="inp-ket-kegiatan" placeholder="Pilih / ketik kegiatan"></td>
+    <td>
+      <select class="inp-tipe-loss">
+        <option value="">-- Pilih Tipe --</option>
+        <option value="START UP">START UP</option>
+        <option value="CHANGE JIG">CHANGE JIG</option>
+        <option value="SPEED LOSS">SPEED LOSS</option>
+        <option value="DEFECT LOSS">DEFECT LOSS</option>
+        <option value="OTHER LOSS">OTHER LOSS</option>
+        <option value="FAILURE">FAILURE</option>
+        <option value="SETUP LOSS">SETUP LOSS</option>
+        <option value="MINOR STOP">MINOR STOP</option>
+      </select>
+    </td>
+    <td style="text-align:center;">
+      <button type="button" class="btn-del-tr" title="Hapus baris" style="background:#DC2626; color:#FFF; border:none; width:32px; height:36px; font-weight:800; cursor:pointer;">X</button>
+    </td>
   `;
 
-  const inpKet = row.querySelector(".inp-loss-ket");
-  const inpKat = row.querySelector(".inp-loss-kat");
+  const inpDari = tr.querySelector(".inp-jam-dari");
+  const inpSampai = tr.querySelector(".inp-jam-sampai");
+  const inpMenit = tr.querySelector(".inp-menit-loss");
+  const inpKet = tr.querySelector(".inp-ket-kegiatan");
+  const inpTipe = tr.querySelector(".inp-tipe-loss");
+
+  const updateRowMinutes = () => {
+    inpMenit.value = calcDiffMinutes(inpDari.value, inpSampai.value);
+    recalculateTimeBalance();
+  };
+
+  inpDari.addEventListener("change", updateRowMinutes);
+  inpSampai.addEventListener("change", updateRowMinutes);
+
+  // Auto-isi Tipe Losess jika keterangan cocok di KAMUS_LOSSES
   inpKet.addEventListener("input", () => {
     const val = inpKet.value.trim().toUpperCase();
     const found = currentState.initData.lossesDictionary.find((l) => l.keterangan.toUpperCase() === val);
-    if (found) inpKat.value = found.kategori.toUpperCase();
+    if (found) inpTipe.value = found.kategori.toUpperCase();
   });
 
-  row.querySelector(".inp-loss-durasi").addEventListener("input", recalculateTimeBalance);
-
-  row.querySelector(".btn-remove-loss").addEventListener("click", () => {
-    row.remove();
-    document.querySelectorAll(".loss-row-title").forEach((el, idx) => {
-      el.textContent = `LOSSES ${idx + 1}`;
-    });
-    if (document.querySelectorAll(".loss-row").length === 0 && hint) {
-      hint.classList.remove("hidden");
+  tr.querySelector(".btn-del-tr").addEventListener("click", () => {
+    if (tbody.querySelectorAll(".loss-tr").length > 1) {
+      tr.remove();
+      recalculateTimeBalance();
     }
-    recalculateTimeBalance();
   });
 
-  container.appendChild(row);
-  refreshProductLabelsAndDropdowns();
+  tbody.appendChild(tr);
 }
 
 function recalculateTimeBalance() {
   const banner = document.getElementById("timeStatusBanner");
-  const totalTarget = Number(document.getElementById("inpPolaShift")?.value) || 0;
+  const targetShift = Number(document.getElementById("inpPolaShift")?.value) || 0;
 
-  let prodMinutes = 0;
+  let totalWorkingTime = 0;
   document.querySelectorAll(".inp-wt-prod").forEach((el) => {
-    prodMinutes += Number(el.value) || 0;
+    totalWorkingTime += Number(el.value) || 0;
   });
 
-  let lossMinutes = 0;
-  document.querySelectorAll(".inp-loss-durasi").forEach((el) => {
-    lossMinutes += Number(el.value) || 0;
+  let totalLossMenit = 0;
+  document.querySelectorAll(".inp-menit-loss").forEach((el) => {
+    totalLossMenit += Number(el.value) || 0;
   });
 
-  const used = prodMinutes + lossMinutes;
-  const remaining = totalTarget - used;
+  const remaining = targetShift - totalWorkingTime;
 
   banner.classList.remove("ready", "over");
-  if (remaining === 0 && totalTarget > 0) {
+  if (remaining === 0 && targetShift > 0) {
     banner.classList.add("ready");
-    banner.textContent = `WAKTU PAS (100%): TARGET ${totalTarget} MENIT | TERPAKAI ${used} MENIT (PROD: ${prodMinutes} + LOSS: ${lossMinutes}) | SISA 0 MENIT`;
+    banner.textContent = `WORKING TIME PAS: ${totalWorkingTime} / ${targetShift} MENIT | TOTAL LOSSES: ${totalLossMenit} MENIT | SISA: 0 MENIT`;
   } else if (remaining < 0) {
     banner.classList.add("over");
-    banner.textContent = `MELEBIHI TARGET SHIFT! TARGET ${totalTarget} MENIT | TERPAKAI ${used} MENIT | LEBIH ${Math.abs(remaining)} MENIT`;
+    banner.textContent = `MELEBIHI TARGET SHIFT! WORKING TIME: ${totalWorkingTime} / ${targetShift} MENIT (LEBIH ${Math.abs(remaining)} MENIT) | LOSSES: ${totalLossMenit} MENIT`;
   } else {
-    banner.textContent = `TARGET SHIFT: ${totalTarget} MENIT | TERPAKAI: ${used} MENIT (PROD: ${prodMinutes} + LOSS: ${lossMinutes}) | SISA: ${remaining} MENIT`;
+    banner.textContent = `TARGET SHIFT: ${targetShift} MENIT | WORKING TIME: ${totalWorkingTime} MENIT | SISA: ${remaining} MENIT | LOSSES: ${totalLossMenit} MENIT`;
   }
 }
 
 async function handleSubmitForm() {
   const tanggal = document.getElementById("inpTanggal").value;
   const week = document.getElementById("inpWeek").value;
-  const workingTimeTotal = Number(document.getElementById("inpPolaShift").value) || 0;
   const mesin = document.getElementById("inpMesin").value;
   const shift = document.getElementById("inpShift").value;
   const operator = document.getElementById("inpOperator").value.trim();
@@ -402,9 +446,15 @@ async function handleSubmitForm() {
     return;
   }
 
+  const prodRows = document.querySelectorAll(".prod-row");
+  const lossBlocks = document.querySelectorAll(".loss-block");
+
   const produksi = [];
+  const losses = [];
+  let totalWorkingTime = 0;
   let prodValid = true;
-  document.querySelectorAll(".prod-row").forEach((row) => {
+
+  prodRows.forEach((row, idx) => {
     const produk = row.querySelector(".inp-produk").value.trim();
     const speed = Number(row.querySelector(".inp-speed").value) || 0;
     const output = Number(row.querySelector(".inp-output").value) || 0;
@@ -414,7 +464,28 @@ async function handleSubmitForm() {
     const feeding = row.querySelector(".inp-feeding").value.trim();
 
     if (!produk || workingTimeProd <= 0) prodValid = false;
+    totalWorkingTime += workingTimeProd;
     produksi.push({ produk, speed, output, waste, workingTimeProd, rpm, feeding });
+
+    // Ambil seluruh baris losses yang terisi pada blok produk ini
+    if (lossBlocks[idx]) {
+      lossBlocks[idx].querySelectorAll(".loss-tr").forEach((tr) => {
+        const dari = tr.querySelector(".inp-jam-dari").value;
+        const sampai = tr.querySelector(".inp-jam-sampai").value;
+        const durasi = Number(tr.querySelector(".inp-menit-loss").value) || 0;
+        const ket = tr.querySelector(".inp-ket-kegiatan").value.trim();
+        const kategori = tr.querySelector(".inp-tipe-loss").value;
+
+        if (durasi > 0 || ket) {
+          const jamInfo = (dari && sampai) ? ` (${dari}-${sampai})` : "";
+          losses.push({
+            keterangan: `[${produk || "PRODUK " + (idx + 1)}] ${ket}${jamInfo}`.trim(),
+            kategori: kategori || "OTHER LOSS",
+            durasi
+          });
+        }
+      });
+    }
   });
 
   if (!prodValid || produksi.length === 0) {
@@ -422,24 +493,9 @@ async function handleSubmitForm() {
     return;
   }
 
-  const losses = [];
-  document.querySelectorAll(".loss-row").forEach((row) => {
-    const produkRef = row.querySelector(".inp-loss-produk").value;
-    const ketAsli = row.querySelector(".inp-loss-ket").value.trim();
-    const kategori = row.querySelector(".inp-loss-kat").value;
-    const durasi = Number(row.querySelector(".inp-loss-durasi").value) || 0;
-    if (ketAsli && durasi > 0) {
-      losses.push({
-        keterangan: `[${produkRef}] ${ketAsli}`,
-        kategori,
-        durasi
-      });
-    }
-  });
-
   const confirmed = await showDialog({
     title: "KONFIRMASI SIMPAN",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift}) sebanyak ${produksi.length} produk dan ${losses.length} item losses?`,
+    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift}) dengan Total Working Time ${totalWorkingTime} menit (${produksi.length} produk, ${losses.length} catatan losses)?`,
     confirmText: "Ya, Simpan Sekarang",
     cancelText: "Periksa Lagi"
   });
@@ -456,7 +512,7 @@ async function handleSubmitForm() {
       mesin,
       shift,
       operator,
-      workingTimeTotal,
+      workingTimeTotal: totalWorkingTime,
       produksi,
       losses
     };
