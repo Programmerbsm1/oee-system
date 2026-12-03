@@ -22,9 +22,10 @@ html, body {
 /* HEADER UTAMA */
 header, .app-header, .topbar {
   width: 100%;
+  max-width: 100%;
   background: #FFFFFF;
   border-bottom: 3px solid #111827;
-  padding: 14px 24px;
+  padding: 14px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -36,7 +37,7 @@ header, .app-header, .topbar {
 }
 
 header h1, .app-header h1, .topbar-title {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 900;
   letter-spacing: 0.5px;
   color: #111827;
@@ -47,36 +48,31 @@ header h1, .app-header h1, .topbar-title {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+  margin-left: auto;
 }
 
 #divisionSelector, .division-select {
-  height: 44px;
-  padding: 0 12px;
+  height: 42px;
+  padding: 0 10px;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   border: 2px solid #111827;
   background: #FFFFFF;
   box-shadow: 3px 3px 0 #111827;
   cursor: pointer;
 }
 
-/* WRAPPER KONTEN TERPUSAT DENGAN RUANG KIRI-KANAN */
+/* WRAPPER & KONTEN TERPUSAT */
 .app-wrapper, main {
   width: 100%;
   max-width: 1080px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-  padding-left: 24px !important;
-  padding-right: 24px !important;
-}
-
-.app-wrapper {
-  margin-top: 24px !important;
+  margin: 28px auto 0 auto !important;
+  padding: 0 20px !important;
 }
 
 .app-wrapper > main {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+  margin-top: 0 !important;
+  padding: 0 !important;
 }
 
 /* TAB NAVIGASI */
@@ -85,7 +81,16 @@ nav, .nav-tabs, .tab-nav {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 14px;
   width: 100%;
-  margin-bottom: 24px;
+  max-width: 1080px !important;
+  margin: 28px auto 24px auto !important;
+  padding: 0 20px !important;
+}
+
+.app-wrapper > nav,
+.app-wrapper > .nav-tabs,
+.app-wrapper > .tab-nav {
+  margin-top: 0 !important;
+  padding: 0 !important;
 }
 
 .tab-btn {
@@ -132,14 +137,15 @@ nav, .nav-tabs, .tab-nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 8px 16px;
+  min-height: 42px;
+  padding: 6px 14px;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   border: 2px solid #111827;
   box-shadow: 3px 3px 0 #111827;
   cursor: pointer;
   transition: transform 0.1s ease;
+  white-space: nowrap;
 }
 
 .btn:active {
@@ -304,17 +310,17 @@ footer, .footer {
 }
 
 @media (max-width: 640px) {
-  .topbar {
+  header, .app-header, .topbar {
     padding: 12px 14px;
   }
-  .topbar-controls {
+  .header-actions, .header-right, .topbar-controls {
     width: 100%;
     justify-content: space-between;
   }
-  .division-select {
+  #divisionSelector, .division-select {
     flex: 1;
   }
-  .app-wrapper, main {
+  .app-wrapper, main, nav, .nav-tabs, .tab-nav {
     padding-left: 14px !important;
     padding-right: 14px !important;
   }
