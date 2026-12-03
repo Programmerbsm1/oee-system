@@ -1,1 +1,115 @@
-export function initAuth() {}
+import { apiGet, showDialog } from "./api.js";
+import { initForm } from "./form.js";
+import { initDashboard } from "./dashboard.js";
+import { initAdmin } from "./admin.js";
+
+export const AppState = {
+  user: null,
+  activeDivisi: null,
+  initData: null
+};
+
+const loginModal = document.getElementById("loginModal");
+const mainApp = document.getElementById("mainApp");
+const pinInput = document.getElementById("pinInput");
+const btnLogin = document.getElementById("btnLogin");
+const loginError = document.getElementById("loginError");
+const divisionSelector = document.getElementById("divisionSelector");
+const navAdminBtn = document.getElementById("navAdminBtn");
+
+async function handleLogin(pinValue) {
+  const pin = String(pinValue || "").trim();
+  if (!pin) {
+    loginError.textContent = "Silakan masukkan PIN terlebih dahulu.";
+    loginError.classList.remove("hidden");
+    return;
+  }
+
+  loginError.classList.add("hidden");
+  try {
+    const authRes = await apiGet({ action: "auth", pin }, "Memeriksa PIN akses...");
+    sessionStorage.setItem("oee_pin", pin);
+    AppState.user = authRes.user;
+
+    const defaultDiv = authRes.user.divisi === "ALL" ? "BLACK" : authRes.user.divisi;
+    await loadDivisionContext(defaultDiv);
+
+    loginModal.classList.add("hidden");
+    mainApp.classList.remove("hidden");
+    setupRoleUI();
+  } catch (err) {
+    sessionStorage.removeItem("oee_pin");
+    loginError.textContent = err.message;
+    loginError.classList.remove("hidden");
+    loginModal.classList.remove("hidden");
+    mainApp.classList.add("hidden");
+  }
+}
+
+export async function loadDivisionContext(divisiCode) {
+  const res = await apiGet({ action: "init", divisi: divisiCode }, `Memuat database ${divisiCode}...`);
+  AppState.initData = res.data;
+  AppState.activeDivisi = res.data.divisionInfo.kode;
+
+  renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
+  initForm(AppState);
+  initDashboard(AppState);
+}
+
+function renderDivisionSelector(divisionsList, activeCode) {
+  divisionSelector.innerHTML = "";
+  divisionsList.forEach((div) => {
+    const opt = document.createElement("option");
+    opt.value = div.kode;
+    opt.textContent = `DIVISI: ${div.nama.toUpperCase()}`;
+    if (div.kode === activeCode) opt.selected = true;
+    divisionSelector.appendChild(opt);
+  });
+  divisionSelector.disabled = AppState.user.role !== "SUPER_ADMIN";
+}
+
+function setupRoleUI() {
+  if (AppState.user.role === "SUPER_ADMIN") {
+    navAdminBtn.classList.remove("hidden");
+    initAdmin(AppState);
+  } else {
+    navAdminBtn.classList.add("hidden");
+  }
+}
+
+// Event Listeners
+btnLogin.addEventListener("click", () => handleLogin(pinInput.value));
+pinInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleLogin(pinInput.value);
+});
+
+divisionSelector.addEventListener("change", async (e) => {
+  try {
+    await loadDivisionContext(e.target.value);
+  } catch (err) {
+    await showDialog({ title: "AKSES DITOLAK", message: err.message });
+  }
+});
+
+document.getElementById("btnLogout").addEventListener("click", () => {
+  sessionStorage.removeItem("oee_pin");
+  pinInput.value = "";
+  mainApp.classList.add("hidden");
+  loginModal.classList.remove("hidden");
+});
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+    btn.classList.add("active");
+    const targetId = btn.getAttribute("data-tab");
+    document.getElementById(targetId).classList.remove("hidden");
+  });
+});
+
+// Auto-login jika sesi PIN masih tersimpan di tab browser
+const savedPin = sessionStorage.getItem("oee_pin");
+if (savedPin) {
+  handleLogin(savedPin);
+}
