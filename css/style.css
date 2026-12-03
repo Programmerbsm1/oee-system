@@ -28,11 +28,11 @@ body {
   display: none !important;
 }
 
-/* HEADER & NAVIGASI */
-.topbar {
+/* HEADER & NAVIGASI UTAMA */
+header, .app-header, .topbar {
   background: #FFFFFF;
   border-bottom: 3px solid #111827;
-  padding: 12px 20px;
+  padding: 12px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -41,21 +41,22 @@ body {
   position: sticky;
   top: 0;
   z-index: 50;
+  width: 100%;
 }
 
-.topbar-title {
-  font-size: 1.2rem;
+header h1, .app-header h1, .topbar-title {
+  font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0.5px;
 }
 
-.topbar-controls {
+.header-actions, .header-right, .topbar-controls {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.division-select {
+#divisionSelector, .division-select {
   height: 44px;
   padding: 0 12px;
   font-weight: 800;
@@ -66,21 +67,27 @@ body {
   cursor: pointer;
 }
 
-.container {
+/* CONTAINER UTAMA */
+main, .container, .main-container {
+  width: 100%;
   max-width: 1180px;
   margin: 20px auto;
   padding: 0 16px;
 }
 
 /* TAB NAVIGASI */
-.tab-nav {
+nav, .nav-tabs, .tab-nav {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
-  margin-bottom: 20px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 20px auto 0 auto;
+  padding: 0 16px;
 }
 
 .tab-btn {
+  width: 100%;
   height: 50px;
   background: #FFFFFF;
   border: 2px solid #111827;
@@ -105,8 +112,9 @@ body {
   background: #FFFFFF;
   border: 2px solid #111827;
   box-shadow: 5px 5px 0 #111827;
-  padding: 18px;
+  padding: 20px;
   margin-bottom: 20px;
+  width: 100%;
 }
 
 .card-title {
@@ -121,7 +129,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
+  min-height: 44px;
   padding: 8px 16px;
   font-weight: 800;
   font-size: 0.95rem;
@@ -192,6 +200,7 @@ body {
   font-size: 0.98rem;
   text-align: center;
   margin-bottom: 18px;
+  width: 100%;
 }
 
 .time-banner.ready {
@@ -282,7 +291,7 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.footer {
+footer, .footer {
   text-align: center;
   font-weight: 800;
   font-size: 0.9rem;
