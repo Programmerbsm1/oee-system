@@ -10,13 +10,21 @@
 </head>
 <body>
 
-  <!-- MODAL LOGIN PIN -->
+ <!-- MODAL LOGIN PIN -->
   <div id="loginModal" class="overlay">
     <div class="modal-box">
       <h2 class="card-title">OEE PRODUCTION SYSTEM</h2>
       <div class="form-group">
         <label for="pinInput">MASUKKAN PIN AKSES</label>
-        <input type="password" id="pinInput" inputmode="numeric" placeholder="Ketik PIN Anda" autocomplete="off">
+        <div style="position:relative; display:flex; align-items:center;">
+          <input type="password" id="pinInput" inputmode="numeric" placeholder="Ketik PIN Anda" autocomplete="off" style="padding-right:52px;">
+          <button type="button" id="togglePinBtn" aria-label="Lihat atau sembunyikan PIN" style="position:absolute; right:4px; top:4px; bottom:4px; width:42px; background:transparent; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#111827;">
+            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
       </div>
       <button id="btnLogin" class="btn btn-primary btn-block">MASUK SISTEM</button>
       <p id="loginError" style="color:#DC2626; font-weight:700; margin-top:12px;" class="hidden"></p>
