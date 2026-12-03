@@ -33,6 +33,10 @@ function getTimeString(hSel, mSel) {
   return `${hSel.value}:${mSel.value}`;
 }
 
+function hasPartialTime(hSel, mSel) {
+  return (hSel.value && !mSel.value) || (!hSel.value && mSel.value);
+}
+
 function setTimeString(hSel, mSel, timeStr) {
   if (!timeStr || !timeStr.includes(":")) {
     hSel.value = "";
@@ -50,7 +54,7 @@ function calcDiffMinutes(startStr, endStr) {
   const [eh, em] = endStr.split(":").map(Number);
   if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return 0;
   let diff = (eh * 60 + em) - (sh * 60 + sm);
-  if (diff < 0) diff += 1440; // dukung pergantian tengah malam Shift 3
+  if (diff < 0) diff += 1440;
   return diff;
 }
 
@@ -69,7 +73,7 @@ export function initForm(appState) {
     .join("");
 
   const lossDatalist = lossesDictionary
-    .map((l) => `<option value="${l.keterangan}">[${l.kategori}]</option>`)
+    .map((l) => `<option value="${l.keterangan}">${l.kategori ? "[" + l.kategori + "]" : ""}</option>`)
     .join("");
 
   container.innerHTML = `
@@ -142,49 +146,52 @@ export function initForm(appState) {
       .loss-sheet-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 820px;
+        min-width: 940px;
         background: #FFFFFF;
       }
       .loss-sheet-table th {
         background: #E2E8F0;
         border: 2px solid #111827;
         padding: 8px 6px;
-        font-size: 0.86rem;
+        font-size: 0.88rem;
         font-weight: 800;
         text-align: center;
       }
       .loss-sheet-table td {
         border: 2px solid #111827;
-        padding: 4px;
+        padding: 5px;
         vertical-align: middle;
       }
       .time-24-group {
         display: flex;
         align-items: center;
-        gap: 3px;
+        justify-content: center;
+        gap: 4px;
       }
       .time-24-group select {
         height: 40px;
-        padding: 2px 4px;
+        padding: 2px 6px;
         font-size: 0.92rem;
         font-weight: 700;
-        border: 1px solid #94A3B8;
+        border: 1.5px solid #64748B;
         background: #FFFFFF;
-        width: 58px;
+        min-width: 72px;
+        width: 72px;
       }
       .btn-clear-time {
         height: 40px;
-        width: 28px;
+        width: 30px;
         background: #F1F5F9;
-        border: 1px solid #94A3B8;
+        border: 1.5px solid #64748B;
         color: #475569;
-        font-weight: 800;
+        font-weight: 900;
         cursor: pointer;
         flex-shrink: 0;
       }
       .btn-clear-time:hover {
         background: #FEE2E2;
         color: #DC2626;
+        border-color: #DC2626;
       }
       .loss-sheet-table input.inp-ket-kegiatan,
       .loss-sheet-table select.inp-tipe-loss {
@@ -192,20 +199,129 @@ export function initForm(appState) {
         height: 40px;
         padding: 4px 8px;
         font-size: 0.92rem;
-        font-weight: 600;
-        border: 1px solid #94A3B8;
+        font-weight: 700;
+        border: 1.5px solid #64748B;
         background: #FFFFFF;
       }
       .loss-sheet-table input.inp-menit-loss {
         width: 100%;
         height: 40px;
-        border: 1px solid #94A3B8;
+        border: 1.5px solid #64748B;
         text-align: center;
         font-size: 0.95rem;
+      }
+      .guide-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+        margin-bottom: 14px;
+      }
+      .guide-table th, .guide-table td {
+        border: 2px solid #111827;
+        padding: 8px 10px;
+        vertical-align: top;
+        text-align: left;
+      }
+      .guide-table th {
+        background: #F1F5F9;
+        font-weight: 900;
+        text-align: center;
+      }
+      .guide-table ul {
+        padding-left: 16px;
+        margin: 0;
       }
     </style>
 
     <datalist id="lossList">${lossDatalist}</datalist>
+
+    <!-- MODAL POPUP PANDUAN TIPE LOSS -->
+    <div id="guideLossModal" class="overlay hidden">
+      <div class="modal-box modal-wide">
+        <div class="modal-header">
+          <h3>PANDUAN PEMILIHAN TIPE LOSS & RUN</h3>
+          <button type="button" id="btnCloseGuide" class="btn btn-danger" style="min-height:36px; padding:4px 12px;">TUTUP</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th style="width:140px;">Tipe Loss</th>
+                <th style="width:270px;">Kapan Dipilih?</th>
+                <th>Contoh Kasus</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="background:#0000FF; color:#FFFFFF; font-weight:900; text-align:center;">START UP</td>
+                <td>Semua persiapan <strong>SEBELUM mesin RUN</strong> pertama kali (Awal shift / Awal minggu / awal jalan / awal ganti produk).</td>
+                <td><ul><li>Pemanasan mesin & diehead awal shift / awal ganti produk</li><li>Checklist awal shift (cek magnet & cek pisau di jam awal / ganti produk)</li><li>Cleaning mesin di awal shift / awal ganti produk</li><li>Setting mesin di awal produksi / awal ganti produk</li></ul></td>
+              </tr>
+              <tr>
+                <td style="background:#00FFAA; color:#111827; font-weight:900; text-align:center;">CHANGE JIG</td>
+                <td>Bongkar-pasang komponen fisik / alat mekanis <strong>SETELAH mesin sempat RUN</strong>.</td>
+                <td><ul><li>Bongkar / pasang diehead</li><li>Ganti screen / saringan kawat</li><li>Ganti pisau potong</li></ul></td>
+              </tr>
+              <tr>
+                <td style="background:#FF1493; color:#FFFFFF; font-weight:900; text-align:center;">SETUP LOSS</td>
+                <td>Cleaning & penyetelan parameter akibat pergantian jenis produk/warna <strong>SETELAH mesin sempat RUN</strong>.</td>
+                <td><ul><li>Cleaning mesin & cutting di tengah running mesin akibat bahan overload</li><li>Setel ulang parameter (speed, RPM, suhu) di tengah running mesin</li></ul></td>
+              </tr>
+              <tr>
+                <td style="background:#FF0000; color:#FFFFFF; font-weight:900; text-align:center;">FAILURE</td>
+                <td>Mesin berhenti karena kerusakan / error mekanis yang butuh perbaikan teknis oleh maintenance atau operator dalam waktu <strong>lebih dari 10 menit</strong>.</td>
+                <td><ul><li>Coupling spindle lepas / patah</li><li>Service main valve / drive error</li><li>Perbaikan spindle / motor</li></ul></td>
+              </tr>
+              <tr>
+                <td style="background:#FFE4E1; color:#111827; font-weight:900; text-align:center;">MINOR LOSS</td>
+                <td>Mesin berhenti singkat (<strong>&lt; 5–10 menit</strong>) akibat gangguan ringan yang diatasi sendiri oleh operator.</td>
+                <td><ul><li>Bahan tersangkut (jammed) sebentar</li><li>Sensor kotor lalu dibersihkan</li><li>Mesin overload sebentar lalu di-reset</li></ul></td>
+              </tr>
+              <tr>
+                <td style="background:#FFFF00; color:#111827; font-weight:900; text-align:center;">PLAN DOWNTIME</td>
+                <td>Waktu berhenti yang sudah direncanakan dari jadwal kerja resmi pabrik.</td>
+                <td><ul><li>Jam Istirahat resmi</li><li>Preventive Maintenance (PM) terencana</li></ul></td>
+              </tr>
+              <tr>
+                <td style="background:#FFA500; color:#111827; font-weight:900; text-align:center;">OTHER LOSS</td>
+                <td>Kehilangan waktu yang tidak termasuk kategori di atas, misalnya menunggu material, menunggu QC, menunggu forklift, listrik padam, instruksi produksi, dan penyebab lainnya.</td>
+                <td><ul><li>Mati listrik dari PLN</li><li>Menunggu bahan baku / nunggu hasil timbangan / nunggu tim Quality</li><li>Menunggu mix</li></ul></td>
+              </tr>
+              <tr>
+                <td style="background:#198754; color:#FFFFFF; font-weight:900; text-align:center;">RUN</td>
+                <td>Mesin berjalan lancar dan sedang menghasilkan produk.</td>
+                <td><ul><li>Proses produksi jalan lancar tanpa kendala</li></ul></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th style="background:#DC2626; color:#FFFFFF;">ATURAN UTAMA (CRITICAL RULES)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="background:#FEE2E2; font-weight:800; text-align:center;">SEBELUM MESIN RUN (Awal Shift / Awal Produksi):</td>
+              </tr>
+              <tr>
+                <td>Apapun kegiatannya untuk persiapan menjalankan mesin — baik itu pemanasan (heating), bongkar/pasang komponen (Change Jig), pencucian/pembilasan (Cleaning), maupun penyetelan parameter — jika dilakukan sebelum produk pertama keluar dan mesin belum RUN, <strong>WAJIB DIKATEGORIKAN SEBAGAI START UP</strong>.</td>
+              </tr>
+              <tr>
+                <td style="background:#FEE2E2; font-weight:800; text-align:center;">SETELAH MESIN SEMPAT RUN (Tengah Shift):</td>
+              </tr>
+              <tr>
+                <td>Bongkar-pasang komponen fisik masuk ke <strong>CHANGE JIG</strong></td>
+              </tr>
+              <tr>
+                <td>Cleaning / Penyesuaian parameter karena bahan overload masuk ke <strong>SETUP LOSS</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
 
     <!-- BANNER STATUS WORKING TIME OTOMATIS -->
     <div id="timeStatusBanner" class="time-banner">
@@ -253,8 +369,8 @@ export function initForm(appState) {
 
     <!-- KARTU 2: DATA OUTPUT PRODUKSI -->
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px;">
-        <h2 style="font-size:1.15rem; font-weight:800;">2. OUTPUT PRODUKSI</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
+        <h2 style="font-size:1.15rem; font-weight:900;">2. OUTPUT PRODUKSI</h2>
         <button type="button" id="btnAddProd" class="btn btn-primary" style="min-height:42px; padding:6px 14px;">+ PRODUK</button>
       </div>
       <div id="prodRowsContainer"></div>
@@ -262,8 +378,9 @@ export function initForm(appState) {
 
     <!-- KARTU 3: CATATAN KEGIATAN & LOSSES PER PRODUK -->
     <div class="card">
-      <div style="border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px;">
-        <h2 style="font-size:1.15rem; font-weight:800;">3. LOG KEGIATAN & LOSSES PER PRODUK (FORMAT 24 JAM)</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
+        <h2 style="font-size:1.15rem; font-weight:900;">3. LOG KEGIATAN & LOSSES PER PRODUK (FORMAT 24 JAM)</h2>
+        <button type="button" id="btnOpenGuide" class="btn btn-primary" style="min-height:42px; padding:6px 14px;">PANDUAN TIPE LOSS</button>
       </div>
       <div id="lossBlocksContainer"></div>
     </div>
@@ -273,6 +390,14 @@ export function initForm(appState) {
       SIMPAN LAPORAN PRODUKSI
     </button>
   `;
+
+  // Event Modal Panduan Tipe Loss
+  const guideModal = document.getElementById("guideLossModal");
+  document.getElementById("btnOpenGuide").addEventListener("click", () => guideModal.classList.remove("hidden"));
+  document.getElementById("btnCloseGuide").addEventListener("click", () => guideModal.classList.add("hidden"));
+  guideModal.addEventListener("click", (e) => {
+    if (e.target === guideModal) guideModal.classList.add("hidden");
+  });
 
   const inpTanggal = document.getElementById("inpTanggal");
   const inpWeek = document.getElementById("inpWeek");
@@ -316,7 +441,6 @@ function addProductAndLossBlock() {
   const lossContainer = document.getElementById("lossBlocksContainer");
   const nextNum = prodContainer.querySelectorAll(".prod-row").length + 1;
 
-  // 1. Blok Input Produk
   const prodRow = document.createElement("div");
   prodRow.className = "prod-row item-box";
   prodRow.innerHTML = `
@@ -360,7 +484,6 @@ function addProductAndLossBlock() {
     </div>
   `;
 
-  // 2. Blok Tabel Kegiatan & Losses Pasangan untuk Produk tersebut
   const lossBlock = document.createElement("div");
   lossBlock.className = "loss-block item-box";
   lossBlock.innerHTML = `
@@ -372,12 +495,12 @@ function addProductAndLossBlock() {
       <table class="loss-sheet-table">
         <thead>
           <tr>
-            <th style="width:165px;">Dari (Jam 24H)</th>
-            <th style="width:165px;">Sampai (Jam 24H)</th>
-            <th style="width:75px;">Menit</th>
+            <th style="width:195px;">Dari (Jam 24H)</th>
+            <th style="width:195px;">Sampai (Jam 24H)</th>
+            <th style="width:78px;">Menit</th>
             <th>Keterangan Kegiatan</th>
-            <th style="width:195px;">Tipe Losess</th>
-            <th style="width:42px;"></th>
+            <th style="width:190px;">Tipe Losess</th>
+            <th style="width:44px;"></th>
           </tr>
         </thead>
         <tbody class="loss-tbody"></tbody>
@@ -435,7 +558,8 @@ function appendLossTableRow(tbody) {
     <td><input type="text" list="lossList" class="inp-ket-kegiatan" placeholder="Pilih / ketik kegiatan"></td>
     <td>
       <select class="inp-tipe-loss">
-        <option value="">— (RUNNING / TANPA LOSS)</option>
+        <option value="">-- Pilih Tipe --</option>
+        <option value="RUN">RUN</option>
         <option value="START UP">START UP</option>
         <option value="CHANGE JIG">CHANGE JIG</option>
         <option value="SETUP LOSS">SETUP LOSS</option>
@@ -448,7 +572,7 @@ function appendLossTableRow(tbody) {
       </select>
     </td>
     <td style="text-align:center;">
-      <button type="button" class="btn-del-tr" title="Hapus baris" style="background:#DC2626; color:#FFF; border:none; width:30px; height:36px; font-weight:800; cursor:pointer;">X</button>
+      <button type="button" class="btn-del-tr" title="Hapus baris" style="background:#DC2626; color:#FFF; border:none; width:32px; height:38px; font-weight:800; cursor:pointer;">X</button>
     </td>
   `;
 
@@ -465,7 +589,6 @@ function appendLossTableRow(tbody) {
     const endStr = getTimeString(sampaiH, sampaiM);
     inpMenit.value = calcDiffMinutes(startStr, endStr);
 
-    // Auto-estafet: saat jam Sampai terisi lengkap, isi jam Dari pada baris berikutnya
     if (isEndChanged && endStr) {
       const nextTr = tr.nextElementSibling;
       if (nextTr && nextTr.classList.contains("loss-tr")) {
@@ -496,11 +619,12 @@ function appendLossTableRow(tbody) {
     recalculateAll();
   });
 
-  // Auto-isi Tipe Losess dari KAMUS_LOSSES
   inpKet.addEventListener("input", () => {
     const val = inpKet.value.trim().toUpperCase();
     const found = currentState.initData.lossesDictionary.find((l) => l.keterangan.toUpperCase() === val);
-    if (found) inpTipe.value = found.kategori.toUpperCase();
+    if (found && found.kategori) {
+      inpTipe.value = found.kategori.toUpperCase();
+    }
     recalculateAll();
   });
 
@@ -544,13 +668,12 @@ function recalculateAll() {
       if (sStr && !firstStartStr) firstStartStr = sStr;
       if (eStr) lastEndStr = eStr;
 
-      // Hanya hitung sebagai pengurang Working Time jika baris memiliki Tipe Losess
-      if (tipeLoss && rowMenit > 0) {
+      // Hanya hitung sebagai pengurang Working Time jika Tipe Losess terisi dan BUKAN "RUN"
+      if (tipeLoss && tipeLoss !== "RUN" && rowMenit > 0) {
         prodLossMinutes += rowMenit;
       }
     });
 
-    // Opsi A: Rentang Jam Awal s/d Akhir per Produk dikurangi losses produk tersebut
     const spanMinutes = (firstStartStr && lastEndStr) ? calcDiffMinutes(firstStartStr, lastEndStr) : 0;
     const netWorkingTime = Math.max(0, spanMinutes - prodLossMinutes);
 
@@ -592,9 +715,10 @@ async function handleSubmitForm() {
   const produksi = [];
   const losses = [];
   let totalWorkingTime = 0;
-  let prodValid = true;
 
-  prodRows.forEach((row, idx) => {
+  for (let idx = 0; idx < prodRows.length; idx++) {
+    const row = prodRows[idx];
+    const prodLabel = `PRODUK ${idx + 1}`;
     const produk = row.querySelector(".inp-produk").value.trim();
     const speed = Number(row.querySelector(".inp-speed").value) || 0;
     const output = Number(row.querySelector(".inp-output").value) || 0;
@@ -603,39 +727,102 @@ async function handleSubmitForm() {
     const rpm = row.querySelector(".inp-rpm").value.trim();
     const feeding = row.querySelector(".inp-feeding").value.trim();
 
-    if (!produk || !rpm || !feeding) prodValid = false;
-    totalWorkingTime += workingTimeProd;
-    produksi.push({ produk, speed, output, waste, workingTimeProd, rpm, feeding });
+    if (!produk || !rpm || !feeding) {
+      await showDialog({
+        title: "DATA PRODUK BELUM LENGKAP",
+        message: `Pada ${prodLabel}, pastikan Item Produk, RPM Extruder, dan Feeding sudah diisi semua.`
+      });
+      return;
+    }
 
+    // Validasi ketat baris log kegiatan & losses pada blok produk ini
     if (lossBlocks[idx]) {
-      lossBlocks[idx].querySelectorAll(".loss-tr").forEach((tr) => {
-        const dari = getTimeString(tr.querySelector(".sel-dari-h"), tr.querySelector(".sel-dari-m"));
-        const sampai = getTimeString(tr.querySelector(".sel-sampai-h"), tr.querySelector(".sel-sampai-m"));
+      const trList = lossBlocks[idx].querySelectorAll(".loss-tr");
+      for (let rIdx = 0; rIdx < trList.length; rIdx++) {
+        const tr = trList[rIdx];
+        const rowNum = rIdx + 1;
+        const dariH = tr.querySelector(".sel-dari-h");
+        const dariM = tr.querySelector(".sel-dari-m");
+        const sampaiH = tr.querySelector(".sel-sampai-h");
+        const sampaiM = tr.querySelector(".sel-sampai-m");
+
+        const sStr = getTimeString(dariH, dariM);
+        const eStr = getTimeString(sampaiH, sampaiM);
         const durasi = Number(tr.querySelector(".inp-menit-loss").value) || 0;
         const ket = tr.querySelector(".inp-ket-kegiatan").value.trim();
         const kategori = tr.querySelector(".inp-tipe-loss").value;
 
-        // Simpan ke sheet LOSESS hanya baris yang memiliki Tipe Losess dan durasi > 0
-        if (kategori && durasi > 0) {
-          const jamInfo = (dari && sampai) ? ` (${dari}-${sampai})` : "";
+        // 1. Cek jika Jam atau Menit hanya dipilih sebagian
+        if (hasPartialTime(dariH, dariM) || hasPartialTime(sampaiH, sampaiM)) {
+          await showDialog({
+            title: "FORMAT JAM BELUM LENGKAP",
+            message: `Pada ${prodLabel} (Baris ${rowNum}), pilihan Jam dan Menit harus diisi lengkap.`
+          });
+          return;
+        }
+
+        // 2. Cek jika jam Dari terisi (menggantung) tapi Sampai kosong
+        if (sStr && !eStr) {
+          await showDialog({
+            title: "ADA JAM MENGGANTUNG",
+            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Dari (${sStr})" masih terisi tetapi "Sampai" kosong.\n\nJika sudah selesai, klik tombol "×" di samping jam ${sStr} untuk menghapusnya.`
+          });
+          return;
+        }
+
+        // 3. Cek jika jam Sampai terisi tapi Dari kosong
+        if (!sStr && eStr) {
+          await showDialog({
+            title: "JAM MULAI KOSONG",
+            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Sampai (${eStr})" terisi tetapi "Dari" masih kosong.`
+          });
+          return;
+        }
+
+        // 4. Cek jika jam Dari & Sampai sudah terisi lengkap tetapi Tipe Losess belum dipilih
+        if (sStr && eStr && !kategori) {
+          await showDialog({
+            title: "TIPE LOSSES BELUM DIPILIH",
+            message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Tipe Losess" masih kosong.\n\nSilakan pilih "RUN" jika mesin berjalan lancar, atau pilih kategori loss yang sesuai.`
+          });
+          return;
+        }
+
+        // 5. Cek jika Tipe Losess atau Keterangan diisi tetapi jamnya kosong
+        if ((kategori || ket) && (!sStr || !eStr)) {
+          await showDialog({
+            title: "JAM KEGIATAN BELUM DIISI",
+            message: `Pada ${prodLabel} (Baris ${rowNum}), Anda sudah mengisi kegiatan/tipe loss tetapi jam "Dari" dan "Sampai" belum diisi.`
+          });
+          return;
+        }
+
+        // Simpan ke sheet LOSESS hanya jika Tipe Losess bukan RUN
+        if (kategori && kategori !== "RUN" && durasi > 0) {
           losses.push({
-            keterangan: `[${produk || "PRODUK " + (idx + 1)}] ${ket}${jamInfo}`.trim(),
+            keterangan: `[${produk}] ${ket} (${sStr}-${eStr})`.trim(),
             kategori,
             durasi
           });
         }
-      });
+      }
     }
-  });
 
-  if (!prodValid || produksi.length === 0) {
-    await showDialog({ title: "DATA PRODUK BELUM LENGKAP", message: "Pastikan Item Produk, RPM Extruder, dan Feeding pada setiap produk sudah diisi." });
-    return;
+    if (workingTimeProd <= 0) {
+      await showDialog({
+        title: "WORKING TIME MASIH 0",
+        message: `Working Time pada ${prodLabel} (${produk}) masih 0 menit. Pastikan log kegiatan RUN / produksi pada tabel bawah sudah diisi jam mulai dan selesainya.`
+      });
+      return;
+    }
+
+    totalWorkingTime += workingTimeProd;
+    produksi.push({ produk, speed, output, waste, workingTimeProd, rpm, feeding });
   }
 
   const confirmed = await showDialog({
     title: "KONFIRMASI SIMPAN",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift}) dengan Total Working Time ${totalWorkingTime} menit (${produksi.length} produk, ${losses.length} catatan losses)?`,
+    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift})?\n\n• Jumlah Produk: ${produksi.length}\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} item`,
     confirmText: "Ya, Simpan Sekarang",
     cancelText: "Periksa Lagi"
   });
