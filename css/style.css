@@ -24,7 +24,7 @@ header, .app-header, .topbar {
   width: 100%;
   background: #FFFFFF;
   border-bottom: 3px solid #111827;
-  padding: 14px 20px;
+  padding: 14px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -60,12 +60,23 @@ header h1, .app-header h1, .topbar-title {
   cursor: pointer;
 }
 
-/* WRAPPER KONTEN TERPUSAT */
-.app-wrapper {
+/* WRAPPER KONTEN TERPUSAT DENGAN RUANG KIRI-KANAN */
+.app-wrapper, main {
   width: 100%;
-  max-width: 1180px;
-  margin: 24px auto 0 auto;
-  padding: 0 16px;
+  max-width: 1080px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
+}
+
+.app-wrapper {
+  margin-top: 24px !important;
+}
+
+.app-wrapper > main {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 /* TAB NAVIGASI */
@@ -302,6 +313,10 @@ footer, .footer {
   }
   .division-select {
     flex: 1;
+  }
+  .app-wrapper, main {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
   }
   .card {
     padding: 14px;
