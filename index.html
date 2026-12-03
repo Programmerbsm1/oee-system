@@ -1,1 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OEE Production System</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
 
+  <!-- MODAL LOGIN PIN -->
+  <div id="loginModal" class="overlay">
+    <div class="modal-box">
+      <h2 class="card-title">OEE PRODUCTION SYSTEM</h2>
+      <div class="form-group">
+        <label for="pinInput">MASUKKAN PIN AKSES</label>
+        <input type="password" id="pinInput" inputmode="numeric" placeholder="Ketik PIN Anda" autocomplete="off">
+      </div>
+      <button id="btnLogin" class="btn btn-primary btn-block">MASUK SISTEM</button>
+      <p id="loginError" style="color:#DC2626; font-weight:700; margin-top:12px;" class="hidden"></p>
+    </div>
+  </div>
+
+  <!-- LOADING BLUR OVERLAY -->
+  <div id="loadingOverlay" class="overlay hidden">
+    <div class="modal-box" style="text-align:center;">
+      <p id="loadingText" style="font-weight:800; font-size:1.1rem;">Memproses data... Mohon tunggu</p>
+    </div>
+  </div>
+
+  <!-- MODAL NOTIFIKASI / KONFIRMASI -->
+  <div id="dialogModal" class="overlay hidden">
+    <div class="modal-box">
+      <h3 id="dialogTitle" class="card-title">KONFIRMASI</h3>
+      <p id="dialogMessage" style="margin-bottom:20px; font-weight:600;"></p>
+      <div style="display:flex; gap:10px;">
+        <button id="dialogCancel" class="btn" style="flex:1;">Batal</button>
+        <button id="dialogConfirm" class="btn btn-success" style="flex:1;">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="mainApp" class="hidden">
+    <header class="topbar">
+      <div class="brand-title">OEE PRODUCTION SYSTEM</div>
+      <div class="topbar-controls">
+        <select id="divisionSelector" style="min-height:40px; padding:4px 10px;"></select>
+        <button id="btnLogout" class="btn btn-danger" style="min-height:40px; padding:4px 12px;">KELUAR</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="tabInput">INPUT DATA</button>
+        <button class="tab-btn" data-tab="tabDashboard">DASHBOARD OEE</button>
+        <button id="navAdminBtn" class="tab-btn hidden" data-tab="tabAdmin">ADMIN</button>
+      </nav>
+
+      <!-- TAB 1: FORM INPUT -->
+      <section id="tabInput" class="tab-panel"></section>
+
+      <!-- TAB 2: DASHBOARD OEE -->
+      <section id="tabDashboard" class="tab-panel hidden"></section>
+
+      <!-- TAB 3: SUPER ADMIN -->
+      <section id="tabAdmin" class="tab-panel hidden"></section>
+
+      <footer class="footer">System Management 2026</footer>
+    </main>
+  </div>
+
+  <script type="module" src="./js/auth.js"></script>
+</body>
+</html>
