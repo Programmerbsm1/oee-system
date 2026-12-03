@@ -1,6 +1,6 @@
 export const CONFIG = {
   // Ganti dengan URL Web App dari Google Apps Script (Code.gs) setelah deploy
-  API_URL: "https://script.google.com/macros/s/AKfycbzpekkFdN9UhSZ_MhJsJ3OQuxh3wljoXYnLHmdX2sBYbG0CT37ThVo00LcBLim3IHnV/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbxeEwdm8HW16rP7noCz-ldGVKIPKc-axUg8utdY8VGoPtVUtHDLEYXnFSwwLCg6htjS/exec",
 
   // Referensi 7 Divisi & Mesin Standar
   DIVISIONS_REF: [
