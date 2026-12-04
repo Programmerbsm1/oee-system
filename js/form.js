@@ -78,88 +78,105 @@ export function initForm(appState) {
 
   container.innerHTML = `
     <style>
-      .oee-grid-3 {
+      .saas-grid-3 {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
+        gap: 16px;
         align-items: end;
       }
-      .oee-grid-4 {
+      .saas-grid-4 {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 14px;
+        gap: 16px;
         align-items: end;
       }
-      @media (max-width: 900px) {
-        .oee-grid-3, .oee-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      @media (max-width: 960px) {
+        .saas-grid-3, .saas-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
-      @media (max-width: 600px) {
-        .oee-grid-3, .oee-grid-4 { grid-template-columns: 1fr; }
+      @media (max-width: 580px) {
+        .saas-grid-3, .saas-grid-4 { grid-template-columns: 1fr; }
       }
-      .oee-field label {
+      .saas-field label {
         display: block;
-        font-size: 0.88rem;
-        font-weight: 800;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #374151;
         margin-bottom: 6px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .oee-field input, .oee-field select {
+      .saas-field input, .saas-field select {
         width: 100%;
-        height: 48px;
-        padding: 8px 12px;
-        font-size: 1rem;
+        height: 44px;
+        padding: 0 12px;
+        font-size: 0.92rem;
         font-weight: 600;
-        border: 2px solid #111827;
+        color: #111827;
+        border: 1.5px solid #D1D5DB;
+        border-radius: 10px;
         background: #FFFFFF;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      .saas-field input:focus, .saas-field select:focus {
+        outline: none;
+        border-color: #F59E0B;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
       }
       .locked-field {
-        background: #E2E8F0 !important;
-        color: #0F172A !important;
+        background: #F3F4F6 !important;
+        color: #111827 !important;
+        border-color: #E5E7EB !important;
         font-weight: 800 !important;
         cursor: not-allowed !important;
         pointer-events: none !important;
         user-select: none;
       }
-      .item-box {
-        border: 2px solid #111827;
-        background: #F8FAFC;
-        margin-bottom: 18px;
+      .sub-block {
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+        background: #FAFAFA;
+        margin-bottom: 16px;
+        overflow: hidden;
       }
-      .item-box-header {
-        background: #0F172A;
+      .sub-block-header {
+        background: #18191D;
         color: #FFFFFF;
-        padding: 10px 14px;
+        padding: 11px 16px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-weight: 800;
-        letter-spacing: 0.5px;
+        font-size: 0.88rem;
+        font-weight: 700;
       }
-      .item-box-body {
-        padding: 14px;
+      .sub-block-body {
+        padding: 16px;
       }
       .loss-table-wrap {
         overflow-x: auto;
+        border-radius: 10px;
+        border: 1px solid #E5E7EB;
+        background: #FFFFFF;
       }
       .loss-sheet-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 940px;
-        background: #FFFFFF;
+        min-width: 920px;
       }
       .loss-sheet-table th {
-        background: #E2E8F0;
-        border: 2px solid #111827;
-        padding: 8px 6px;
-        font-size: 0.88rem;
-        font-weight: 800;
+        background: #F9FAFB;
+        border-bottom: 1px solid #E5E7EB;
+        padding: 10px 8px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #4B5563;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
         text-align: center;
       }
       .loss-sheet-table td {
-        border: 2px solid #111827;
-        padding: 5px;
+        border-bottom: 1px solid #F3F4F6;
+        padding: 8px 6px;
         vertical-align: middle;
       }
       .time-24-group {
@@ -169,63 +186,70 @@ export function initForm(appState) {
         gap: 4px;
       }
       .time-24-group select {
-        height: 40px;
-        padding: 2px 6px;
-        font-size: 0.92rem;
+        height: 38px;
+        padding: 0 6px;
+        font-size: 0.86rem;
         font-weight: 700;
-        border: 1.5px solid #64748B;
+        border: 1.5px solid #D1D5DB;
+        border-radius: 8px;
         background: #FFFFFF;
         min-width: 72px;
         width: 72px;
       }
       .btn-clear-time {
-        height: 40px;
-        width: 30px;
-        background: #F1F5F9;
-        border: 1.5px solid #64748B;
-        color: #475569;
-        font-weight: 900;
+        height: 38px;
+        width: 28px;
+        background: #F3F4F6;
+        border: 1px solid #E5E7EB;
+        border-radius: 8px;
+        color: #6B7280;
+        font-weight: 800;
         cursor: pointer;
         flex-shrink: 0;
+        transition: all 0.15s;
       }
       .btn-clear-time:hover {
         background: #FEE2E2;
         color: #DC2626;
-        border-color: #DC2626;
+        border-color: #FECACA;
       }
       .loss-sheet-table input.inp-ket-kegiatan,
       .loss-sheet-table select.inp-tipe-loss {
         width: 100%;
-        height: 40px;
-        padding: 4px 8px;
-        font-size: 0.92rem;
-        font-weight: 700;
-        border: 1.5px solid #64748B;
+        height: 38px;
+        padding: 0 10px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        border: 1.5px solid #D1D5DB;
+        border-radius: 8px;
         background: #FFFFFF;
       }
       .loss-sheet-table input.inp-menit-loss {
         width: 100%;
-        height: 40px;
-        border: 1.5px solid #64748B;
+        height: 38px;
+        border: 1px solid #E5E7EB;
+        border-radius: 8px;
         text-align: center;
-        font-size: 0.95rem;
+        font-size: 0.88rem;
       }
       .guide-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 0.86rem;
-        margin-bottom: 14px;
+        font-size: 0.84rem;
+        margin-bottom: 16px;
+        border-radius: 10px;
+        overflow: hidden;
       }
       .guide-table th, .guide-table td {
-        border: 2px solid #111827;
-        padding: 8px 10px;
+        border: 1px solid #E5E7EB;
+        padding: 10px 12px;
         vertical-align: top;
         text-align: left;
       }
       .guide-table th {
-        background: #F1F5F9;
-        font-weight: 900;
-        text-align: center;
+        background: #F9FAFB;
+        font-weight: 800;
+        color: #111827;
       }
       .guide-table ul {
         padding-left: 16px;
@@ -238,57 +262,69 @@ export function initForm(appState) {
     <!-- MODAL POPUP PANDUAN TIPE LOSS -->
     <div id="guideLossModal" class="overlay hidden">
       <div class="modal-box modal-wide">
-        <div class="modal-header">
-          <h3>PANDUAN PEMILIHAN TIPE LOSS & RUN</h3>
-          <button type="button" id="btnCloseGuide" class="btn btn-danger" style="min-height:36px; padding:4px 12px;">TUTUP</button>
+        <div class="dialog-header" style="justify-content:space-between; border-bottom:1px solid #E5E7EB; padding-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="dialog-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 style="margin:0;">Panduan Pemilihan Tipe Loss & RUN</h3>
+              <span style="font-size:0.8rem; color:#6B7280;">Standar klasifikasi OEE PT Bukit Surya Mas</span>
+            </div>
+          </div>
+          <button type="button" id="btnCloseGuide" class="btn btn-soft">Tutup</button>
         </div>
-        <div style="overflow-x:auto;">
+
+        <div style="overflow-x:auto; margin-top:14px;">
           <table class="guide-table">
             <thead>
               <tr>
                 <th style="width:140px;">Tipe Loss</th>
-                <th style="width:270px;">Kapan Dipilih?</th>
-                <th>Contoh Kasus</th>
+                <th style="width:260px;">Kapan Dipilih?</th>
+                <th>Contoh Kasus di Lapangan</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td style="background:#0000FF; color:#FFFFFF; font-weight:900; text-align:center;">START UP</td>
+                <td style="background:#1D4ED8; color:#FFFFFF; font-weight:800; text-align:center;">START UP</td>
                 <td>Semua persiapan <strong>SEBELUM mesin RUN</strong> pertama kali (Awal shift / Awal minggu / awal jalan / awal ganti produk).</td>
                 <td><ul><li>Pemanasan mesin & diehead awal shift / awal ganti produk</li><li>Checklist awal shift (cek magnet & cek pisau di jam awal / ganti produk)</li><li>Cleaning mesin di awal shift / awal ganti produk</li><li>Setting mesin di awal produksi / awal ganti produk</li></ul></td>
               </tr>
               <tr>
-                <td style="background:#00FFAA; color:#111827; font-weight:900; text-align:center;">CHANGE JIG</td>
+                <td style="background:#059669; color:#FFFFFF; font-weight:800; text-align:center;">CHANGE JIG</td>
                 <td>Bongkar-pasang komponen fisik / alat mekanis <strong>SETELAH mesin sempat RUN</strong>.</td>
                 <td><ul><li>Bongkar / pasang diehead</li><li>Ganti screen / saringan kawat</li><li>Ganti pisau potong</li></ul></td>
               </tr>
               <tr>
-                <td style="background:#FF1493; color:#FFFFFF; font-weight:900; text-align:center;">SETUP LOSS</td>
+                <td style="background:#DB2777; color:#FFFFFF; font-weight:800; text-align:center;">SETUP LOSS</td>
                 <td>Cleaning & penyetelan parameter akibat pergantian jenis produk/warna <strong>SETELAH mesin sempat RUN</strong>.</td>
                 <td><ul><li>Cleaning mesin & cutting di tengah running mesin akibat bahan overload</li><li>Setel ulang parameter (speed, RPM, suhu) di tengah running mesin</li></ul></td>
               </tr>
               <tr>
-                <td style="background:#FF0000; color:#FFFFFF; font-weight:900; text-align:center;">FAILURE</td>
+                <td style="background:#DC2626; color:#FFFFFF; font-weight:800; text-align:center;">FAILURE</td>
                 <td>Mesin berhenti karena kerusakan / error mekanis yang butuh perbaikan teknis oleh maintenance atau operator dalam waktu <strong>lebih dari 10 menit</strong>.</td>
                 <td><ul><li>Coupling spindle lepas / patah</li><li>Service main valve / drive error</li><li>Perbaikan spindle / motor</li></ul></td>
               </tr>
               <tr>
-                <td style="background:#FFE4E1; color:#111827; font-weight:900; text-align:center;">MINOR LOSS</td>
+                <td style="background:#FCE7F3; color:#9D174D; font-weight:800; text-align:center;">MINOR LOSS</td>
                 <td>Mesin berhenti singkat (<strong>&lt; 5–10 menit</strong>) akibat gangguan ringan yang diatasi sendiri oleh operator.</td>
                 <td><ul><li>Bahan tersangkut (jammed) sebentar</li><li>Sensor kotor lalu dibersihkan</li><li>Mesin overload sebentar lalu di-reset</li></ul></td>
               </tr>
               <tr>
-                <td style="background:#FFFF00; color:#111827; font-weight:900; text-align:center;">PLAN DOWNTIME</td>
+                <td style="background:#FACC15; color:#111827; font-weight:800; text-align:center;">PLAN DOWNTIME</td>
                 <td>Waktu berhenti yang sudah direncanakan dari jadwal kerja resmi pabrik.</td>
                 <td><ul><li>Jam Istirahat resmi</li><li>Preventive Maintenance (PM) terencana</li></ul></td>
               </tr>
               <tr>
-                <td style="background:#FFA500; color:#111827; font-weight:900; text-align:center;">OTHER LOSS</td>
-                <td>Kehilangan waktu yang tidak termasuk kategori di atas, misalnya menunggu material, menunggu QC, menunggu forklift, listrik padam, instruksi produksi, dan penyebab lainnya.</td>
-                <td><ul><li>Mati listrik dari PLN</li><li>Menunggu bahan baku / nunggu hasil timbangan / nunggu tim Quality</li><li>Menunggu mix</li></ul></td>
+                <td style="background:#F97316; color:#FFFFFF; font-weight:800; text-align:center;">OTHER LOSS</td>
+                <td>Kehilangan waktu di luar kategori di atas (menunggu material, QC, forklift, listrik padam, instruksi produksi, dll).</td>
+                <td><ul><li>Mati listrik dari PLN</li><li>Menunggu bahan baku / hasil timbangan / tim Quality</li><li>Menunggu mix</li></ul></td>
               </tr>
               <tr>
-                <td style="background:#198754; color:#FFFFFF; font-weight:900; text-align:center;">RUN</td>
+                <td style="background:#15803D; color:#FFFFFF; font-weight:800; text-align:center;">RUN</td>
                 <td>Mesin berjalan lancar dan sedang menghasilkan produk.</td>
                 <td><ul><li>Proses produksi jalan lancar tanpa kendala</li></ul></td>
               </tr>
@@ -303,19 +339,16 @@ export function initForm(appState) {
             </thead>
             <tbody>
               <tr>
-                <td style="background:#FEE2E2; font-weight:800; text-align:center;">SEBELUM MESIN RUN (Awal Shift / Awal Produksi):</td>
+                <td style="background:#FEF2F2; font-weight:700;">1. SEBELUM MESIN RUN (Awal Shift / Awal Produksi):</td>
               </tr>
               <tr>
-                <td>Apapun kegiatannya untuk persiapan menjalankan mesin — baik itu pemanasan (heating), bongkar/pasang komponen (Change Jig), pencucian/pembilasan (Cleaning), maupun penyetelan parameter — jika dilakukan sebelum produk pertama keluar dan mesin belum RUN, <strong>WAJIB DIKATEGORIKAN SEBAGAI START UP</strong>.</td>
+                <td>Apapun kegiatannya untuk persiapan menjalankan mesin — pemanasan (heating), bongkar/pasang komponen (Change Jig), pencucian (Cleaning), maupun penyetelan parameter — jika dilakukan sebelum produk pertama keluar dan mesin belum RUN, <strong>WAJIB DIKATEGORIKAN SEBAGAI START UP</strong>.</td>
               </tr>
               <tr>
-                <td style="background:#FEE2E2; font-weight:800; text-align:center;">SETELAH MESIN SEMPAT RUN (Tengah Shift):</td>
+                <td style="background:#FEF2F2; font-weight:700;">2. SETELAH MESIN SEMPAT RUN (Tengah Shift):</td>
               </tr>
               <tr>
-                <td>Bongkar-pasang komponen fisik masuk ke <strong>CHANGE JIG</strong></td>
-              </tr>
-              <tr>
-                <td>Cleaning / Penyesuaian parameter karena bahan overload masuk ke <strong>SETUP LOSS</strong></td>
+                <td>Bongkar-pasang komponen fisik masuk ke <strong>CHANGE JIG</strong>, sedangkan Cleaning / Penyesuaian parameter karena bahan overload masuk ke <strong>SETUP LOSS</strong>.</td>
               </tr>
             </tbody>
           </table>
@@ -323,75 +356,110 @@ export function initForm(appState) {
       </div>
     </div>
 
-    <!-- BANNER STATUS WORKING TIME OTOMATIS -->
-    <div id="timeStatusBanner" class="time-banner">
-      TARGET SHIFT: ${defaultPola} MENIT | TOTAL WORKING TIME: 0 MENIT | SISA: ${defaultPola} MENIT
+    <!-- HEADER HALAMAN -->
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Laporan Produksi — Divisi ${divisionInfo.nama}</h1>
+        <p class="page-subtitle">Input hasil output mesin dan log kegiatan operasional harian secara real-time.</p>
+      </div>
+      <button type="button" id="btnOpenGuide" class="btn btn-dark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>Panduan Tipe Loss</span>
+      </button>
+    </div>
+
+    <!-- 4 KARTU KPI RINGKASAN WAKTU SHIFT (ALA QUANTRO) -->
+    <div class="kpi-strip">
+      <div class="kpi-box dark-hero">
+        <div class="kpi-label">Total Working Time</div>
+        <div class="kpi-value" id="kpiWorkingTime">0 mnt</div>
+        <div class="kpi-meta" id="kpiStatusBadge">Menunggu log jam</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Target Pola Shift</div>
+        <div class="kpi-value" id="kpiTargetShift">${defaultPola} mnt</div>
+        <div class="kpi-meta">Standar jadwal kerja</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Total Losses</div>
+        <div class="kpi-value" id="kpiTotalLosses">0 mnt</div>
+        <div class="kpi-meta">Akumulasi downtime</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Sisa Alokasi Shift</div>
+        <div class="kpi-value" id="kpiRemaining">${defaultPola} mnt</div>
+        <div class="kpi-meta" id="kpiRemainingNote">Belum teralokasi</div>
+      </div>
     </div>
 
     <!-- KARTU 1: IDENTITAS PRODUKSI -->
     <div class="card">
-      <h2 class="card-title">1. IDENTITAS PRODUKSI (${divisionInfo.nama.toUpperCase()})</h2>
-      <div class="oee-grid-3">
-        <div class="oee-field">
-          <label for="inpTanggal">TANGGAL</label>
+      <div class="card-header-flex">
+        <h2 class="card-title">1. Identitas Produksi</h2>
+      </div>
+      <div class="saas-grid-3">
+        <div class="saas-field">
+          <label for="inpTanggal">Tanggal Produksi</label>
           <input type="date" id="inpTanggal" value="${today}">
         </div>
-        <div class="oee-field">
-          <label for="inpWeek">WEEK (OTOMATIS)</label>
+        <div class="saas-field">
+          <label for="inpWeek">Week (Otomatis)</label>
           <input type="number" id="inpWeek" class="locked-field" value="${defaultWeek}" readonly tabindex="-1">
         </div>
-        <div class="oee-field">
-          <label for="inpPolaShift">POLA JAM KERJA</label>
+        <div class="saas-field">
+          <label for="inpPolaShift">Pola Jam Kerja</label>
           <select id="inpPolaShift">
-            <option value="540" ${defaultPola === "540" ? "selected" : ""}>2 SHIFT (540 MENIT)</option>
-            <option value="480" ${defaultPola === "480" ? "selected" : ""}>3 SHIFT SENIN-JUMAT (480 MENIT)</option>
-            <option value="300" ${defaultPola === "300" ? "selected" : ""}>3 SHIFT SABTU (300 MENIT)</option>
+            <option value="540" ${defaultPola === "540" ? "selected" : ""}>2 Shift (540 Menit)</option>
+            <option value="480" ${defaultPola === "480" ? "selected" : ""}>3 Shift Senin–Jumat (480 Menit)</option>
+            <option value="300" ${defaultPola === "300" ? "selected" : ""}>3 Shift Sabtu (300 Menit)</option>
           </select>
         </div>
-        <div class="oee-field">
-          <label for="inpMesin">MESIN</label>
+        <div class="saas-field">
+          <label for="inpMesin">Mesin</label>
           <select id="inpMesin">${machineOptions}</select>
         </div>
-        <div class="oee-field">
-          <label for="inpShift">SHIFT</label>
+        <div class="saas-field">
+          <label for="inpShift">Shift</label>
           <select id="inpShift">
             <option value="SHIFT 1">SHIFT 1</option>
             <option value="SHIFT 2">SHIFT 2</option>
             <option value="SHIFT 3">SHIFT 3</option>
           </select>
         </div>
-        <div class="oee-field">
-          <label for="inpOperator">OPERATOR</label>
-          <input type="text" id="inpOperator" placeholder="Nama operator">
+        <div class="saas-field">
+          <label for="inpOperator">Nama Operator</label>
+          <input type="text" id="inpOperator" placeholder="Ketik nama operator">
         </div>
       </div>
     </div>
 
     <!-- KARTU 2: DATA OUTPUT PRODUKSI -->
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
-        <h2 style="font-size:1.15rem; font-weight:900;">2. OUTPUT PRODUKSI</h2>
-        <button type="button" id="btnAddProd" class="btn btn-primary" style="min-height:42px; padding:6px 14px;">+ PRODUK</button>
+      <div class="card-header-flex">
+        <h2 class="card-title">2. Output Produksi</h2>
+        <button type="button" id="btnAddProd" class="btn btn-amber">+ Tambah Produk</button>
       </div>
       <div id="prodRowsContainer"></div>
     </div>
 
     <!-- KARTU 3: CATATAN KEGIATAN & LOSSES PER PRODUK -->
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:10px; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
-        <h2 style="font-size:1.15rem; font-weight:900;">3. LOG KEGIATAN & LOSSES PER PRODUK (FORMAT 24 JAM)</h2>
-        <button type="button" id="btnOpenGuide" class="btn btn-primary" style="min-height:42px; padding:6px 14px;">PANDUAN TIPE LOSS</button>
+      <div class="card-header-flex">
+        <h2 class="card-title">3. Log Kegiatan & Losses per Produk (Format 24 Jam)</h2>
       </div>
       <div id="lossBlocksContainer"></div>
     </div>
 
     <!-- TOMBOL SIMPAN UTAMA -->
-    <button type="button" id="btnSubmitForm" class="btn btn-success btn-block" style="font-size:1.15rem; min-height:56px;">
-      SIMPAN LAPORAN PRODUKSI
+    <button type="button" id="btnSubmitForm" class="btn btn-amber btn-block" style="min-height:52px; font-size:1rem;">
+      Simpan Laporan Produksi
     </button>
   `;
 
-  // Event Modal Panduan Tipe Loss
   const guideModal = document.getElementById("guideLossModal");
   document.getElementById("btnOpenGuide").addEventListener("click", () => guideModal.classList.remove("hidden"));
   document.getElementById("btnCloseGuide").addEventListener("click", () => guideModal.classList.add("hidden"));
@@ -442,42 +510,42 @@ function addProductAndLossBlock() {
   const nextNum = prodContainer.querySelectorAll(".prod-row").length + 1;
 
   const prodRow = document.createElement("div");
-  prodRow.className = "prod-row item-box";
+  prodRow.className = "prod-row sub-block";
   prodRow.innerHTML = `
-    <div class="item-box-header">
+    <div class="sub-block-header">
       <span class="prod-row-title">PRODUK ${nextNum}</span>
-      <button type="button" class="btn btn-danger btn-remove-prod" style="min-height:34px; padding:2px 10px; font-size:0.85rem;">HAPUS</button>
+      <button type="button" class="btn btn-danger-soft btn-remove-prod" style="min-height:32px; padding:2px 10px; font-size:0.78rem;">Hapus</button>
     </div>
-    <div class="item-box-body">
-      <div class="oee-grid-3" style="margin-bottom:14px;">
-        <div class="oee-field">
-          <label>ITEM PRODUK</label>
+    <div class="sub-block-body">
+      <div class="saas-grid-3" style="margin-bottom:14px;">
+        <div class="saas-field">
+          <label>Item Produk</label>
           <input type="text" class="inp-produk" placeholder="Ketik item produk">
         </div>
-        <div class="oee-field">
-          <label>SPEED (KG/MENIT)</label>
+        <div class="saas-field">
+          <label>Speed (kg/menit)</label>
           <input type="number" step="any" class="inp-speed" placeholder="0">
         </div>
-        <div class="oee-field">
-          <label>RESIDU / WASTE (KG)</label>
+        <div class="saas-field">
+          <label>Residu / Waste (kg)</label>
           <input type="number" step="any" class="inp-waste" value="0">
         </div>
       </div>
-      <div class="oee-grid-4">
-        <div class="oee-field">
-          <label>OUTPUT (KG)</label>
+      <div class="saas-grid-4">
+        <div class="saas-field">
+          <label>Output (kg)</label>
           <input type="number" step="any" class="inp-output" placeholder="0">
         </div>
-        <div class="oee-field">
-          <label>RPM EXTRUDER</label>
+        <div class="saas-field">
+          <label>RPM Extruder</label>
           <input type="text" class="inp-rpm" placeholder="Isi RPM">
         </div>
-        <div class="oee-field">
-          <label>FEEDING</label>
+        <div class="saas-field">
+          <label>Feeding</label>
           <input type="text" class="inp-feeding" placeholder="Isi Feeding">
         </div>
-        <div class="oee-field">
-          <label>WORKING TIME (OTOMATIS)</label>
+        <div class="saas-field">
+          <label>Working Time (Otomatis)</label>
           <input type="number" class="inp-wt-prod locked-field" value="0" readonly tabindex="-1">
         </div>
       </div>
@@ -485,26 +553,28 @@ function addProductAndLossBlock() {
   `;
 
   const lossBlock = document.createElement("div");
-  lossBlock.className = "loss-block item-box";
+  lossBlock.className = "loss-block sub-block";
   lossBlock.innerHTML = `
-    <div class="item-box-header">
+    <div class="sub-block-header">
       <span class="loss-block-title">PRODUK ${nextNum}</span>
-      <button type="button" class="btn btn-primary btn-add-loss-row" style="min-height:34px; padding:2px 10px; font-size:0.85rem;">+ BARIS</button>
+      <button type="button" class="btn btn-amber btn-add-loss-row" style="min-height:32px; padding:2px 12px; font-size:0.78rem;">+ Baris</button>
     </div>
-    <div class="item-box-body loss-table-wrap">
-      <table class="loss-sheet-table">
-        <thead>
-          <tr>
-            <th style="width:195px;">Dari (Jam 24H)</th>
-            <th style="width:195px;">Sampai (Jam 24H)</th>
-            <th style="width:78px;">Menit</th>
-            <th>Keterangan Kegiatan</th>
-            <th style="width:190px;">Tipe Losess</th>
-            <th style="width:44px;"></th>
-          </tr>
-        </thead>
-        <tbody class="loss-tbody"></tbody>
-      </table>
+    <div class="sub-block-body">
+      <div class="loss-table-wrap">
+        <table class="loss-sheet-table">
+          <thead>
+            <tr>
+              <th style="width:195px;">Dari (Jam 24H)</th>
+              <th style="width:195px;">Sampai (Jam 24H)</th>
+              <th style="width:78px;">Menit</th>
+              <th>Keterangan Kegiatan</th>
+              <th style="width:190px;">Tipe Losess</th>
+              <th style="width:44px;"></th>
+            </tr>
+          </thead>
+          <tbody class="loss-tbody"></tbody>
+        </table>
+      </div>
     </div>
   `;
 
@@ -572,7 +642,7 @@ function appendLossTableRow(tbody) {
       </select>
     </td>
     <td style="text-align:center;">
-      <button type="button" class="btn-del-tr" title="Hapus baris" style="background:#DC2626; color:#FFF; border:none; width:32px; height:38px; font-weight:800; cursor:pointer;">X</button>
+      <button type="button" class="btn-del-tr btn-danger-soft" title="Hapus baris" style="width:32px; height:36px; border-radius:8px; font-weight:800; cursor:pointer;">×</button>
     </td>
   `;
 
@@ -641,7 +711,6 @@ function appendLossTableRow(tbody) {
 }
 
 function recalculateAll() {
-  const banner = document.getElementById("timeStatusBanner");
   const targetShift = Number(document.getElementById("inpPolaShift")?.value) || 0;
 
   const prodRows = document.querySelectorAll(".prod-row");
@@ -668,7 +737,6 @@ function recalculateAll() {
       if (sStr && !firstStartStr) firstStartStr = sStr;
       if (eStr) lastEndStr = eStr;
 
-      // Hanya hitung sebagai pengurang Working Time jika Tipe Losess terisi dan BUKAN "RUN"
       if (tipeLoss && tipeLoss !== "RUN" && rowMenit > 0) {
         prodLossMinutes += rowMenit;
       }
@@ -685,15 +753,36 @@ function recalculateAll() {
   const totalAccounted = grandTotalWorkingTime + grandTotalLosses;
   const remaining = targetShift - totalAccounted;
 
-  banner.classList.remove("ready", "over");
-  if (remaining === 0 && targetShift > 0) {
-    banner.classList.add("ready");
-    banner.textContent = `WAKTU PAS: WORKING TIME ${grandTotalWorkingTime} MENIT + LOSSES ${grandTotalLosses} MENIT = ${totalAccounted} / ${targetShift} MENIT`;
-  } else if (remaining < 0) {
-    banner.classList.add("over");
-    banner.textContent = `MELEBIHI SHIFT! WORKING TIME ${grandTotalWorkingTime} + LOSSES ${grandTotalLosses} = ${totalAccounted} / ${targetShift} MENIT (LEBIH ${Math.abs(remaining)} MENIT)`;
-  } else {
-    banner.textContent = `TARGET SHIFT: ${targetShift} MENIT | WORKING TIME: ${grandTotalWorkingTime} MENIT | LOSSES: ${grandTotalLosses} MENIT | SISA: ${remaining} MENIT`;
+  // Update 4 KPI Cards
+  const kpiWT = document.getElementById("kpiWorkingTime");
+  const kpiTarget = document.getElementById("kpiTargetShift");
+  const kpiLoss = document.getElementById("kpiTotalLosses");
+  const kpiRem = document.getElementById("kpiRemaining");
+  const kpiBadge = document.getElementById("kpiStatusBadge");
+  const kpiRemNote = document.getElementById("kpiRemainingNote");
+
+  if (kpiWT) kpiWT.textContent = `${grandTotalWorkingTime} mnt`;
+  if (kpiTarget) kpiTarget.textContent = `${targetShift} mnt`;
+  if (kpiLoss) kpiLoss.textContent = `${grandTotalLosses} mnt`;
+  if (kpiRem) kpiRem.textContent = `${remaining} mnt`;
+
+  if (kpiBadge && kpiRemNote) {
+    kpiBadge.className = "kpi-meta";
+    kpiRemNote.className = "kpi-meta";
+    if (remaining === 0 && targetShift > 0) {
+      kpiBadge.classList.add("status-ok");
+      kpiBadge.textContent = "Waktu Shift Pas 100%";
+      kpiRemNote.classList.add("status-ok");
+      kpiRemNote.textContent = "Lengkap sesuai target";
+    } else if (remaining < 0) {
+      kpiBadge.classList.add("status-warn");
+      kpiBadge.textContent = `Melebihi ${Math.abs(remaining)} mnt`;
+      kpiRemNote.classList.add("status-warn");
+      kpiRemNote.textContent = "Cek kembali rentang jam";
+    } else {
+      kpiBadge.textContent = `Total ${totalAccounted} / ${targetShift} mnt`;
+      kpiRemNote.textContent = "Sisa menit tersedia";
+    }
   }
 }
 
@@ -705,7 +794,7 @@ async function handleSubmitForm() {
   const operator = document.getElementById("inpOperator").value.trim();
 
   if (!tanggal || !operator) {
-    await showDialog({ title: "DATA BELUM LENGKAP", message: "Tanggal dan Nama Operator wajib diisi." });
+    await showDialog({ title: "Data Belum Lengkap", message: "Tanggal produksi dan Nama Operator wajib diisi." });
     return;
   }
 
@@ -729,13 +818,12 @@ async function handleSubmitForm() {
 
     if (!produk || !rpm || !feeding) {
       await showDialog({
-        title: "DATA PRODUK BELUM LENGKAP",
+        title: "Data Produk Belum Lengkap",
         message: `Pada ${prodLabel}, pastikan Item Produk, RPM Extruder, dan Feeding sudah diisi semua.`
       });
       return;
     }
 
-    // Validasi ketat baris log kegiatan & losses pada blok produk ini
     if (lossBlocks[idx]) {
       const trList = lossBlocks[idx].querySelectorAll(".loss-tr");
       for (let rIdx = 0; rIdx < trList.length; rIdx++) {
@@ -752,52 +840,46 @@ async function handleSubmitForm() {
         const ket = tr.querySelector(".inp-ket-kegiatan").value.trim();
         const kategori = tr.querySelector(".inp-tipe-loss").value;
 
-        // 1. Cek jika Jam atau Menit hanya dipilih sebagian
         if (hasPartialTime(dariH, dariM) || hasPartialTime(sampaiH, sampaiM)) {
           await showDialog({
-            title: "FORMAT JAM BELUM LENGKAP",
+            title: "Format Jam Belum Lengkap",
             message: `Pada ${prodLabel} (Baris ${rowNum}), pilihan Jam dan Menit harus diisi lengkap.`
           });
           return;
         }
 
-        // 2. Cek jika jam Dari terisi (menggantung) tapi Sampai kosong
         if (sStr && !eStr) {
           await showDialog({
-            title: "ADA JAM MENGGANTUNG",
-            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Dari (${sStr})" masih terisi tetapi "Sampai" kosong.\n\nJika sudah selesai, klik tombol "×" di samping jam ${sStr} untuk menghapusnya.`
+            title: "Ada Jam Menggantung",
+            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Dari (${sStr})" masih terisi tetapi "Sampai" kosong.\n\nJika kegiatan produk sudah selesai, klik tombol "×" di samping jam ${sStr} untuk menghapusnya.`
           });
           return;
         }
 
-        // 3. Cek jika jam Sampai terisi tapi Dari kosong
         if (!sStr && eStr) {
           await showDialog({
-            title: "JAM MULAI KOSONG",
+            title: "Jam Mulai Kosong",
             message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Sampai (${eStr})" terisi tetapi "Dari" masih kosong.`
           });
           return;
         }
 
-        // 4. Cek jika jam Dari & Sampai sudah terisi lengkap tetapi Tipe Losess belum dipilih
         if (sStr && eStr && !kategori) {
           await showDialog({
-            title: "TIPE LOSSES BELUM DIPILIH",
+            title: "Tipe Losses Belum Dipilih",
             message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Tipe Losess" masih kosong.\n\nSilakan pilih "RUN" jika mesin berjalan lancar, atau pilih kategori loss yang sesuai.`
           });
           return;
         }
 
-        // 5. Cek jika Tipe Losess atau Keterangan diisi tetapi jamnya kosong
         if ((kategori || ket) && (!sStr || !eStr)) {
           await showDialog({
-            title: "JAM KEGIATAN BELUM DIISI",
+            title: "Jam Kegiatan Belum Diisi",
             message: `Pada ${prodLabel} (Baris ${rowNum}), Anda sudah mengisi kegiatan/tipe loss tetapi jam "Dari" dan "Sampai" belum diisi.`
           });
           return;
         }
 
-        // Simpan ke sheet LOSESS hanya jika Tipe Losess bukan RUN
         if (kategori && kategori !== "RUN" && durasi > 0) {
           losses.push({
             keterangan: `[${produk}] ${ket} (${sStr}-${eStr})`.trim(),
@@ -810,7 +892,7 @@ async function handleSubmitForm() {
 
     if (workingTimeProd <= 0) {
       await showDialog({
-        title: "WORKING TIME MASIH 0",
+        title: "Working Time Masih 0",
         message: `Working Time pada ${prodLabel} (${produk}) masih 0 menit. Pastikan log kegiatan RUN / produksi pada tabel bawah sudah diisi jam mulai dan selesainya.`
       });
       return;
@@ -821,7 +903,7 @@ async function handleSubmitForm() {
   }
 
   const confirmed = await showDialog({
-    title: "KONFIRMASI SIMPAN",
+    title: "Konfirmasi Simpan Laporan",
     message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift})?\n\n• Jumlah Produk: ${produksi.length}\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} item`,
     confirmText: "Ya, Simpan Sekarang",
     cancelText: "Periksa Lagi"
@@ -845,9 +927,9 @@ async function handleSubmitForm() {
     };
 
     const res = await apiPost(payload, "Menyimpan ke database spreadsheet...");
-    await showDialog({ title: "BERHASIL TERSIMPAN", message: res.message });
+    await showDialog({ title: "Berhasil Tersimpan", message: res.message });
     initForm(currentState);
   } catch (err) {
-    await showDialog({ title: "GAGAL MENYIMPAN", message: err.message });
+    await showDialog({ title: "Gagal Menyimpan", message: err.message });
   }
 }
