@@ -64,6 +64,7 @@ export function initForm(appState) {
   if (!container) return;
 
   const { divisionInfo, lossesDictionary } = appState.initData;
+  const inputterName = appState.user?.nama || "Unknown User";
   const today = new Date().toISOString().split("T")[0];
   const defaultWeek = getISOWeek(today);
   const defaultPola = getDefaultPolaShift(today);
@@ -372,7 +373,7 @@ export function initForm(appState) {
       </button>
     </div>
 
-    <!-- 4 KARTU KPI RINGKASAN WAKTU SHIFT (ALA QUANTRO) -->
+    <!-- 4 KARTU KPI RINGKASAN WAKTU SHIFT -->
     <div class="kpi-strip">
       <div class="kpi-box dark-hero">
         <div class="kpi-label">Total Working Time</div>
@@ -401,7 +402,7 @@ export function initForm(appState) {
       <div class="card-header-flex">
         <h2 class="card-title">1. Identitas Produksi</h2>
       </div>
-      <div class="saas-grid-3">
+      <div class="saas-grid-3" style="margin-bottom:16px;">
         <div class="saas-field">
           <label for="inpTanggal">Tanggal Produksi</label>
           <input type="date" id="inpTanggal" value="${today}">
@@ -418,6 +419,8 @@ export function initForm(appState) {
             <option value="300" ${defaultPola === "300" ? "selected" : ""}>3 Shift Sabtu (300 Menit)</option>
           </select>
         </div>
+      </div>
+      <div class="saas-grid-4">
         <div class="saas-field">
           <label for="inpMesin">Mesin</label>
           <select id="inpMesin">${machineOptions}</select>
@@ -433,6 +436,10 @@ export function initForm(appState) {
         <div class="saas-field">
           <label for="inpOperator">Nama Operator</label>
           <input type="text" id="inpOperator" placeholder="Ketik nama operator">
+        </div>
+        <div class="saas-field">
+          <label for="inpPenginput">Diinput Oleh (Otomatis)</label>
+          <input type="text" id="inpPenginput" class="locked-field" value="${inputterName}" readonly tabindex="-1">
         </div>
       </div>
     </div>
@@ -753,7 +760,6 @@ function recalculateAll() {
   const totalAccounted = grandTotalWorkingTime + grandTotalLosses;
   const remaining = targetShift - totalAccounted;
 
-  // Update 4 KPI Cards
   const kpiWT = document.getElementById("kpiWorkingTime");
   const kpiTarget = document.getElementById("kpiTargetShift");
   const kpiLoss = document.getElementById("kpiTotalLosses");
@@ -792,6 +798,7 @@ async function handleSubmitForm() {
   const mesin = document.getElementById("inpMesin").value;
   const shift = document.getElementById("inpShift").value;
   const operator = document.getElementById("inpOperator").value.trim();
+  const inputBy = document.getElementById("inpPenginput").value.trim();
 
   if (!tanggal || !operator) {
     await showDialog({ title: "Data Belum Lengkap", message: "Tanggal produksi dan Nama Operator wajib diisi." });
@@ -904,7 +911,7 @@ async function handleSubmitForm() {
 
   const confirmed = await showDialog({
     title: "Konfirmasi Simpan Laporan",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift})?\n\n• Jumlah Produk: ${produksi.length}\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} item`,
+    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift})?\n\n• Penginput: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length}\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} item`,
     confirmText: "Ya, Simpan Sekarang",
     cancelText: "Periksa Lagi"
   });
@@ -921,6 +928,7 @@ async function handleSubmitForm() {
       mesin,
       shift,
       operator,
+      inputBy,
       workingTimeTotal: totalWorkingTime,
       produksi,
       losses
