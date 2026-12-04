@@ -42,7 +42,7 @@ html, body {
 }
 
 /* =========================================
-   APP SHELL (QUANTRO DARK + ROUNDED CANVAS)
+   APP SHELL (DARK FRAME + ROUNDED CANVAS)
    ========================================= */
 .app-shell {
   display: flex;
@@ -136,32 +136,54 @@ html, body {
   padding-top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
-.sidebar-info-card {
+.sidebar-user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
   background: var(--bg-dark-elevated);
   border: 1px solid var(--border-dark);
-  border-radius: var(--radius-lg);
-  padding: 14px;
+  border-radius: 12px;
 }
 
-.info-badge {
-  display: inline-block;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  color: var(--accent-amber-light);
+.user-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   background: var(--accent-amber-soft);
-  padding: 3px 8px;
-  border-radius: 6px;
-  margin-bottom: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--accent-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  flex-shrink: 0;
 }
 
-.sidebar-info-card p {
+.user-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.user-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #F9FAFB;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-role {
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--text-muted-dark);
-  font-size: 0.78rem;
-  line-height: 1.45;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
 }
 
 .btn-logout-side {
@@ -219,8 +241,8 @@ html, body {
 }
 
 .topbar-user {
-  color: var(--text-on-dark);
-  font-size: 0.92rem;
+  color: var(--text-muted-dark);
+  font-size: 0.86rem;
   font-weight: 600;
 }
 
@@ -317,7 +339,7 @@ html, body {
   color: var(--text-primary);
 }
 
-/* DARK HERO KPI CARD (ALA QUANTRO) */
+/* DARK HERO KPI CARD */
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -718,52 +740,4 @@ html, body {
   .kpi-strip {
     grid-template-columns: 1fr;
   }
-}
-
-.sidebar-user-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: #1B1D22;
-  border: 1px solid #2A2D35;
-  border-radius: 12px;
-  margin-bottom: 10px;
-}
-
-.user-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #F59E0B;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 0.9rem;
-  flex-shrink: 0;
-}
-
-.user-meta {
-  min-width: 0;
-  flex: 1;
-}
-
-.user-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #F9FAFB;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-role {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: #9CA3AF;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
