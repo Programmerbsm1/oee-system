@@ -36,8 +36,13 @@ async function handleLogin(pinValue) {
       userGreeting.textContent = `${authRes.user.nama} • ${authRes.user.role.replace("_", " ")}`;
     }
 
-    const defaultDiv = authRes.user.divisi === "ALL" ? "BLACK" : authRes.user.divisi;
-    await loadDivisionContext(defaultDiv);
+    const isAllDiv = authRes.user.divisi === "ALL";
+    const defaultDiv = isAllDiv ? "BLACK" : authRes.user.divisi;
+    const loadingLabel = isAllDiv
+      ? "Memuat workspace Super Admin (Semua Divisi)..."
+      : `Memuat workspace Divisi ${defaultDiv}...`;
+
+    await loadDivisionContext(defaultDiv, loadingLabel);
 
     loginModal.classList.add("hidden");
     mainApp.classList.remove("hidden");
@@ -51,8 +56,9 @@ async function handleLogin(pinValue) {
   }
 }
 
-export async function loadDivisionContext(divisiCode) {
-  const res = await apiGet({ action: "init", divisi: divisiCode }, `Memuat workspace ${divisiCode}...`);
+export async function loadDivisionContext(divisiCode, customLoadingText) {
+  const message = customLoadingText || `Memuat workspace Divisi ${divisiCode}...`;
+  const res = await apiGet({ action: "init", divisi: divisiCode }, message);
   AppState.initData = res.data;
   AppState.activeDivisi = res.data.divisionInfo.kode;
 
