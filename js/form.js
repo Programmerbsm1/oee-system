@@ -58,6 +58,10 @@ function calcDiffMinutes(startStr, endStr) {
   return diff;
 }
 
+function isValidDotNumber(valStr) {
+  return /^\d+(\.\d+)?$/.test(valStr);
+}
+
 export function initForm(appState) {
   currentState = appState;
   const container = document.getElementById("tabInput");
@@ -84,17 +88,11 @@ export function initForm(appState) {
         gap: 16px;
         align-items: end;
       }
-      .saas-grid-4 {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
-        align-items: end;
-      }
       @media (max-width: 960px) {
-        .saas-grid-3, .saas-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .saas-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       @media (max-width: 580px) {
-        .saas-grid-3, .saas-grid-4 { grid-template-columns: 1fr; }
+        .saas-grid-3 { grid-template-columns: 1fr; }
       }
       .saas-field label {
         display: block;
@@ -122,6 +120,11 @@ export function initForm(appState) {
         outline: none;
         border-color: #F59E0B;
         box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+      }
+      .saas-field input.input-invalid {
+        border-color: #EF4444 !important;
+        background: #FEF2F2 !important;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14) !important;
       }
       .locked-field {
         background: #F3F4F6 !important;
@@ -396,7 +399,7 @@ export function initForm(appState) {
       </div>
     </div>
 
-    <!-- KARTU 1: IDENTITAS PRODUKSI (6 KOLOM RAPI) -->
+    <!-- KARTU 1: IDENTITAS PRODUKSI -->
     <div class="card">
       <div class="card-header-flex">
         <h2 class="card-title">1. Identitas Produksi</h2>
@@ -431,8 +434,8 @@ export function initForm(appState) {
           </select>
         </div>
         <div class="saas-field">
-          <label for="inpOperator">Nama Operator</label>
-          <input type="text" id="inpOperator" placeholder="Ketik nama operator">
+          <label for="inpOperator">Nama Operator (Huruf Besar)</label>
+          <input type="text" id="inpOperator" placeholder="Contoh: IBNU" style="text-transform:uppercase;">
         </div>
       </div>
     </div>
@@ -467,6 +470,15 @@ export function initForm(appState) {
     if (e.target === guideModal) guideModal.classList.add("hidden");
   });
 
+  // Auto UPPERCASE Nama Operator secara real-time
+  const inpOperator = document.getElementById("inpOperator");
+  inpOperator.addEventListener("input", () => {
+    const start = inpOperator.selectionStart;
+    const end = inpOperator.selectionEnd;
+    inpOperator.value = inpOperator.value.toUpperCase();
+    inpOperator.setSelectionRange(start, end);
+  });
+
   const inpTanggal = document.getElementById("inpTanggal");
   const inpWeek = document.getElementById("inpWeek");
   const inpPolaShift = document.getElementById("inpPolaShift");
@@ -493,7 +505,7 @@ function syncProductIndices() {
 
   prodRows.forEach((row, idx) => {
     const num = idx + 1;
-    const prodVal = row.querySelector(".inp-produk").value.trim();
+    const prodVal = row.querySelector(".inp-produk").value;
     row.querySelector(".prod-row-title").textContent = `PRODUK ${num}`;
 
     if (lossBlocks[idx]) {
@@ -501,6 +513,111 @@ function syncProductIndices() {
         ? `PRODUK ${num} — ${prodVal}`
         : `PRODUK ${num}`;
     }
+  });
+}
+
+function attachStrictValidation(prodRow) {
+  const inpProduk = prodRow.querySelector(".inp-produk");
+  const inpSpeed = prodRow.querySelector(".inp-speed");
+  const inpOutput = prodRow.querySelector(".inp-output");
+  const inpWaste = prodRow.querySelector(".inp-waste");
+  const inpRpm = prodRow.querySelector(".inp-rpm");
+  const inpFeeding = prodRow.querySelector(".inp-feeding");
+
+  // 2. Item Produk: Auto Huruf Besar + Deteksi Spasi Real-Time
+  inpProduk.addEventListener("input", () => {
+    const start = inpProduk.selectionStart;
+    const end = inpProduk.selectionEnd;
+    inpProduk.value = inpProduk.value.toUpperCase();
+    inpProduk.setSelectionRange(start, end);
+
+    if (/\s/.test(inpProduk.value)) {
+      inpProduk.classList.add("input-invalid");
+    } else {
+      inpProduk.classList.remove("input-invalid");
+    }
+    syncProductIndices();
+  });
+
+  inpProduk.addEventListener("blur", async () => {
+    if (/\s/.test(inpProduk.value)) {
+      inpProduk.classList.add("input-invalid");
+      await showDialog({
+        title: "Format Item Produk Salah",
+        message: `Item Produk "${inpProduk.value}" mengandung spasi.\n\nPenulisan Item Produk wajib HURUF BESAR semua dan TIDAK BOLEH ada spasi di depan, tengah, maupun belakang.`
+      });
+    }
+  });
+
+  // 3. Speed, Output, Residu: Wajib Angka & Koma Pakai Titik (.)
+  const decimalFields = [
+    { el: inpSpeed, label: "Speed (kg/menit)" },
+    { el: inpOutput, label: "Output (kg)" },
+    { el: inpWaste, label: "Residu / Waste (kg)" }
+  ];
+
+  decimalFields.forEach(({ el, label }) => {
+    el.addEventListener("input", () => {
+      const val = el.value.trim();
+      if (val !== "" && !isValidDotNumber(val)) {
+        el.classList.add("input-invalid");
+      } else {
+        el.classList.remove("input-invalid");
+      }
+    });
+
+    el.addEventListener("blur", async () => {
+      const val = el.value.trim();
+      if (val === "") return;
+      if (val.includes(",")) {
+        el.classList.add("input-invalid");
+        await showDialog({
+          title: "Gunakan Titik (.) untuk Koma",
+          message: `Pada kolom ${label} ("${val}"), penulisan angka desimal wajib menggunakan TITIK (.), bukan koma (,).\n\nContoh benar: 12.5`
+        });
+      } else if (!isValidDotNumber(val)) {
+        el.classList.add("input-invalid");
+        await showDialog({
+          title: `Format ${label} Tidak Valid`,
+          message: `Kolom ${label} wajib diisi angka (gunakan titik "." untuk desimal).`
+        });
+      }
+    });
+  });
+
+  // 4. RPM & Feeding: Wajib Angka
+  const numericFields = [
+    { el: inpRpm, label: "RPM Extruder" },
+    { el: inpFeeding, label: "Feeding" }
+  ];
+
+  numericFields.forEach(({ el, label }) => {
+    el.addEventListener("input", () => {
+      const val = el.value.trim();
+      if (val !== "" && !isValidDotNumber(val)) {
+        el.classList.add("input-invalid");
+      } else {
+        el.classList.remove("input-invalid");
+      }
+    });
+
+    el.addEventListener("blur", async () => {
+      const val = el.value.trim();
+      if (val === "") return;
+      if (val.includes(",")) {
+        el.classList.add("input-invalid");
+        await showDialog({
+          title: "Gunakan Titik (.) untuk Desimal",
+          message: `Pada kolom ${label} ("${val}"), gunakan tanda titik (.) untuk desimal, bukan koma (,).`
+        });
+      } else if (!isValidDotNumber(val)) {
+        el.classList.add("input-invalid");
+        await showDialog({
+          title: `${label} Wajib Angka`,
+          message: `Kolom ${label} ("${val}") wajib diisi angka saja tanpa huruf atau spasi.`
+        });
+      }
+    });
   });
 }
 
@@ -519,30 +636,30 @@ function addProductAndLossBlock() {
     <div class="sub-block-body">
       <div class="saas-grid-3" style="margin-bottom:14px;">
         <div class="saas-field">
-          <label>Item Produk</label>
-          <input type="text" class="inp-produk" placeholder="Ketik item produk">
+          <label>Item Produk (Tanpa Spasi)</label>
+          <input type="text" class="inp-produk" placeholder="Contoh: MB-BK7501" style="text-transform:uppercase;">
         </div>
         <div class="saas-field">
-          <label>Speed (kg/menit)</label>
-          <input type="number" step="any" class="inp-speed" placeholder="0">
+          <label>Speed (kg/menit — Desimal Titik)</label>
+          <input type="text" inputmode="decimal" class="inp-speed" placeholder="Contoh: 4.5">
         </div>
         <div class="saas-field">
-          <label>Output (kg)</label>
-          <input type="number" step="any" class="inp-output" placeholder="0">
+          <label>Output (kg — Desimal Titik)</label>
+          <input type="text" inputmode="decimal" class="inp-output" placeholder="Contoh: 1250.5">
         </div>
       </div>
       <div class="saas-grid-3">
         <div class="saas-field">
-          <label>Residu / Waste (kg)</label>
-          <input type="number" step="any" class="inp-waste" value="0">
+          <label>Residu / Waste (kg — Desimal Titik)</label>
+          <input type="text" inputmode="decimal" class="inp-waste" value="0">
         </div>
         <div class="saas-field">
-          <label>RPM Extruder</label>
-          <input type="text" class="inp-rpm" placeholder="Isi RPM">
+          <label>RPM Extruder (Wajib Angka)</label>
+          <input type="text" inputmode="decimal" class="inp-rpm" placeholder="Contoh: 350">
         </div>
         <div class="saas-field">
-          <label>Feeding</label>
-          <input type="text" class="inp-feeding" placeholder="Isi Feeding">
+          <label>Feeding (Wajib Angka)</label>
+          <input type="text" inputmode="decimal" class="inp-feeding" placeholder="Contoh: 45">
         </div>
       </div>
       <div style="margin-top:14px; padding-top:14px; border-top:1px dashed #E5E7EB; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
@@ -557,7 +674,9 @@ function addProductAndLossBlock() {
       </div>
     </div>
   `;
-  
+
+  attachStrictValidation(prodRow);
+
   const lossBlock = document.createElement("div");
   lossBlock.className = "loss-block sub-block";
   lossBlock.innerHTML = `
@@ -592,8 +711,6 @@ function addProductAndLossBlock() {
   lossBlock.querySelector(".btn-add-loss-row").addEventListener("click", () => {
     appendLossTableRow(tbody);
   });
-
-  prodRow.querySelector(".inp-produk").addEventListener("input", syncProductIndices);
 
   prodRow.querySelector(".btn-remove-prod").addEventListener("click", () => {
     if (document.querySelectorAll(".prod-row").length > 1) {
@@ -796,7 +913,9 @@ async function handleSubmitForm() {
   const week = document.getElementById("inpWeek").value;
   const mesin = document.getElementById("inpMesin").value;
   const shift = document.getElementById("inpShift").value;
-  const operator = document.getElementById("inpOperator").value.trim();
+  const inpOperatorEl = document.getElementById("inpOperator");
+  const operator = inpOperatorEl.value.trim().toUpperCase();
+  inpOperatorEl.value = operator;
   const inputBy = currentState.user?.nama || "";
 
   if (!tanggal || !operator) {
@@ -814,21 +933,104 @@ async function handleSubmitForm() {
   for (let idx = 0; idx < prodRows.length; idx++) {
     const row = prodRows[idx];
     const prodLabel = `PRODUK ${idx + 1}`;
-    const produk = row.querySelector(".inp-produk").value.trim();
-    const speed = Number(row.querySelector(".inp-speed").value) || 0;
-    const output = Number(row.querySelector(".inp-output").value) || 0;
-    const waste = Number(row.querySelector(".inp-waste").value) || 0;
-    const workingTimeProd = Number(row.querySelector(".inp-wt-prod").value) || 0;
-    const rpm = row.querySelector(".inp-rpm").value.trim();
-    const feeding = row.querySelector(".inp-feeding").value.trim();
 
-    if (!produk || !rpm || !feeding) {
+    const inpProduk = row.querySelector(".inp-produk");
+    const inpSpeed = row.querySelector(".inp-speed");
+    const inpOutput = row.querySelector(".inp-output");
+    const inpWaste = row.querySelector(".inp-waste");
+    const inpRpm = row.querySelector(".inp-rpm");
+    const inpFeeding = row.querySelector(".inp-feeding");
+
+    // Paksa uppercase pada Item Produk
+    inpProduk.value = inpProduk.value.toUpperCase();
+    const rawProduk = inpProduk.value;
+    const speedStr = inpSpeed.value.trim();
+    const outputStr = inpOutput.value.trim();
+    const wasteStr = inpWaste.value.trim();
+    const workingTimeProd = Number(row.querySelector(".inp-wt-prod").value) || 0;
+    const rpmStr = inpRpm.value.trim();
+    const feedingStr = inpFeeding.value.trim();
+
+    // Validasi 2: Item Produk wajib diisi & bebas spasi
+    if (!rawProduk) {
+      await showDialog({ title: "Data Produk Kosong", message: `Pada ${prodLabel}, Item Produk wajib diisi.` });
+      return;
+    }
+    if (/\s/.test(rawProduk)) {
+      inpProduk.classList.add("input-invalid");
       await showDialog({
-        title: "Data Produk Belum Lengkap",
-        message: `Pada ${prodLabel}, pastikan Item Produk, RPM Extruder, dan Feeding sudah diisi semua.`
+        title: "Format Item Produk Salah",
+        message: `Pada ${prodLabel} ("${rawProduk}"), Item Produk wajib HURUF BESAR semua dan TIDAK BOLEH ada spasi di depan, tengah, atau belakang.`
       });
       return;
     }
+
+    // Validasi 3: Speed, Output, Residu wajib angka & koma pakai titik (.)
+    const decChecks = [
+      { str: speedStr, name: "Speed (kg/menit)", el: inpSpeed, required: true },
+      { str: outputStr, name: "Output (kg)", el: inpOutput, required: true },
+      { str: wasteStr, name: "Residu / Waste (kg)", el: inpWaste, required: true }
+    ];
+
+    for (const item of decChecks) {
+      if (item.required && item.str === "") {
+        item.el.classList.add("input-invalid");
+        await showDialog({ title: "Data Belum Lengkap", message: `Pada ${prodLabel}, kolom ${item.name} wajib diisi.` });
+        return;
+      }
+      if (item.str.includes(",")) {
+        item.el.classList.add("input-invalid");
+        await showDialog({
+          title: "Gunakan Titik (.) untuk Koma",
+          message: `Pada ${prodLabel}, kolom ${item.name} ("${item.str}") menggunakan koma.\n\nWajib gunakan tanda TITIK (.) sebagai pemisah desimal.`
+        });
+        return;
+      }
+      if (!isValidDotNumber(item.str)) {
+        item.el.classList.add("input-invalid");
+        await showDialog({
+          title: `Format ${item.name} Salah`,
+          message: `Pada ${prodLabel}, kolom ${item.name} wajib diisi angka valid dengan titik (.) untuk desimal.`
+        });
+        return;
+      }
+    }
+
+    // Validasi 4: RPM & Feeding wajib angka
+    const numChecks = [
+      { str: rpmStr, name: "RPM Extruder", el: inpRpm },
+      { str: feedingStr, name: "Feeding", el: inpFeeding }
+    ];
+
+    for (const item of numChecks) {
+      if (item.str === "") {
+        item.el.classList.add("input-invalid");
+        await showDialog({ title: "Data Belum Lengkap", message: `Pada ${prodLabel}, kolom ${item.name} wajib diisi.` });
+        return;
+      }
+      if (item.str.includes(",")) {
+        item.el.classList.add("input-invalid");
+        await showDialog({
+          title: "Gunakan Titik (.) untuk Desimal",
+          message: `Pada ${prodLabel}, kolom ${item.name} ("${item.str}") wajib memakai titik (.) jika desimal, bukan koma (,).`
+        });
+        return;
+      }
+      if (!isValidDotNumber(item.str)) {
+        item.el.classList.add("input-invalid");
+        await showDialog({
+          title: `${item.name} Wajib Angka`,
+          message: `Pada ${prodLabel}, kolom ${item.name} ("${item.str}") wajib diisi angka saja.`
+        });
+        return;
+      }
+    }
+
+    const speed = Number(speedStr);
+    const output = Number(outputStr);
+    const waste = Number(wasteStr);
+    const rpm = Number(rpmStr);
+    const feeding = Number(feedingStr);
 
     if (lossBlocks[idx]) {
       const trList = lossBlocks[idx].querySelectorAll(".loss-tr");
@@ -888,7 +1090,7 @@ async function handleSubmitForm() {
 
         if (kategori && kategori !== "RUN" && durasi > 0) {
           losses.push({
-            keterangan: `[${produk}] ${ket} (${sStr}-${eStr})`.trim(),
+            keterangan: `[${rawProduk}] ${ket} (${sStr}-${eStr})`.trim(),
             kategori,
             durasi
           });
@@ -899,13 +1101,13 @@ async function handleSubmitForm() {
     if (workingTimeProd <= 0) {
       await showDialog({
         title: "Working Time Masih 0",
-        message: `Working Time pada ${prodLabel} (${produk}) masih 0 menit. Pastikan log kegiatan RUN / produksi pada tabel bawah sudah diisi jam mulai dan selesainya.`
+        message: `Working Time pada ${prodLabel} (${rawProduk}) masih 0 menit. Pastikan log kegiatan RUN / produksi pada tabel bawah sudah diisi jam mulai dan selesainya.`
       });
       return;
     }
 
     totalWorkingTime += workingTimeProd;
-    produksi.push({ produk, speed, output, waste, workingTimeProd, rpm, feeding });
+    produksi.push({ produk: rawProduk, speed, output, waste, workingTimeProd, rpm, feeding });
   }
 
   const confirmed = await showDialog({
