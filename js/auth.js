@@ -118,7 +118,7 @@ async function handleLogin(savedPin = null, savedDivisi = null, isSilentRestore 
 
   try {
     const authRes = await apiPost(
-      { action: "verify_pin", pin },
+      { action: "login", pin },
       isSilentRestore ? "Memulihkan sesi..." : "Memverifikasi PIN..."
     );
 
