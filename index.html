@@ -3,83 +3,170 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OEE Production System</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./css/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>OEE Production System — PT Bukit Surya Mas</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
- <!-- MODAL LOGIN PIN -->
+  <!-- MODAL LOGIN PIN -->
   <div id="loginModal" class="overlay">
-    <div class="modal-box">
-      <h2 class="card-title">OEE PRODUCTION SYSTEM</h2>
+    <div class="modal-box login-card">
+      <div class="brand-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="12" width="4" height="9" rx="1.5" fill="#F59E0B"/>
+          <rect x="10" y="7" width="4" height="14" rx="1.5" fill="#FBBF24"/>
+          <rect x="17" y="3" width="4" height="18" rx="1.5" fill="#FDE68A"/>
+        </svg>
+        <span>OEE STUDIO</span>
+      </div>
+      <h2 class="login-title">Masuk ke Sistem Produksi</h2>
+      <p class="login-subtitle">Masukkan 6-digit PIN akses divisi Anda untuk melanjutkan.</p>
+      
       <div class="form-group">
-        <label for="pinInput">MASUKKAN PIN AKSES</label>
-        <div style="position:relative; display:flex; align-items:center;">
-          <input type="password" id="pinInput" inputmode="numeric" placeholder="Ketik PIN Anda" autocomplete="new-password" style="padding-right:52px;">
-          <button type="button" id="togglePinBtn" aria-label="Lihat atau sembunyikan PIN" style="position:absolute; right:4px; top:4px; bottom:4px; width:44px; background:transparent; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#111827; z-index:10;">
-            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;">
+        <label for="pinInput">PIN Akses</label>
+        <div class="pin-wrapper">
+          <input type="password" id="pinInput" inputmode="numeric" placeholder="••••••" autocomplete="new-password">
+          <button type="button" id="togglePinBtn" class="pin-eye-btn" aria-label="Lihat atau sembunyikan PIN">
+            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
           </button>
         </div>
       </div>
-      <button id="btnLogin" class="btn btn-primary btn-block">MASUK SISTEM</button>
-      <p id="loginError" style="color:#DC2626; font-weight:700; margin-top:12px;" class="hidden"></p>
+
+      <button id="btnLogin" class="btn btn-amber btn-block">Masuk Sistem</button>
+      <div id="loginError" class="alert-inline-error hidden"></div>
     </div>
   </div>
 
-  <!-- LOADING BLUR OVERLAY -->
+  <!-- LOADING OVERLAY -->
   <div id="loadingOverlay" class="overlay hidden">
-    <div class="modal-box" style="text-align:center;">
-      <p id="loadingText" style="font-weight:800; font-size:1.1rem;">Memproses data... Mohon tunggu</p>
+    <div class="loading-pill">
+      <div class="modern-spinner"></div>
+      <span id="loadingText">Memproses data...</span>
     </div>
   </div>
 
-  <!-- MODAL NOTIFIKASI / KONFIRMASI -->
+  <!-- CUSTOM DIALOG / PERINGATAN MODAL -->
   <div id="dialogModal" class="overlay hidden">
-    <div class="modal-box">
-      <h3 id="dialogTitle" class="card-title">KONFIRMASI</h3>
-      <p id="dialogMessage" style="margin-bottom:20px; font-weight:600;"></p>
-      <div style="display:flex; gap:10px;">
-        <button id="dialogCancel" class="btn" style="flex:1;">Batal</button>
-        <button id="dialogConfirm" class="btn btn-success" style="flex:1;">Ya, Lanjutkan</button>
+    <div class="modal-box dialog-card">
+      <div class="dialog-header">
+        <div class="dialog-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <h3 id="dialogTitle">Informasi</h3>
+      </div>
+      <p id="dialogMessage" class="dialog-body"></p>
+      <div class="dialog-footer">
+        <button type="button" id="dialogCancelBtn" class="btn btn-ghost hidden">Batal</button>
+        <button type="button" id="dialogConfirmBtn" class="btn btn-dark">OK, Mengerti</button>
       </div>
     </div>
   </div>
 
-  <!-- APLIKASI UTAMA -->
-  <div id="mainApp" class="hidden">
-    <header class="topbar">
-      <div class="brand-title">OEE PRODUCTION SYSTEM</div>
-      <div class="topbar-controls">
-        <select id="divisionSelector" style="min-height:40px; padding:4px 10px;"></select>
-        <button id="btnLogout" class="btn btn-danger" style="min-height:40px; padding:4px 12px;">KELUAR</button>
+  <!-- SHELL UTAMA APLIKASI (QUANTRO DARK FRAME + WHITE CANVAS) -->
+  <div id="mainApp" class="app-shell hidden">
+    
+    <!-- SIDEBAR NAVIGASI KIRI -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="11" width="4" height="10" rx="1.5" fill="#F59E0B"/>
+            <rect x="10" y="6" width="4" height="15" rx="1.5" fill="#FBBF24"/>
+            <rect x="17" y="3" width="4" height="18" rx="1.5" fill="#FDE68A"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">OEE Monitor</div>
+          <div class="brand-sub">PT Bukit Surya Mas</div>
+        </div>
       </div>
-    </header>
 
-    <main class="container">
-      <nav class="nav-tabs">
-        <button class="tab-btn active" data-tab="tabInput">INPUT DATA</button>
-        <button class="tab-btn" data-tab="tabDashboard">DASHBOARD OEE</button>
-        <button id="navAdminBtn" class="tab-btn hidden" data-tab="tabAdmin">ADMIN</button>
+      <nav class="sidebar-nav">
+        <button type="button" class="tab-btn active" data-tab="tabInput">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          <span>Input Produksi</span>
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="tabDashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Dashboard OEE</span>
+        </button>
+
+        <button type="button" id="navAdminBtn" class="tab-btn hidden" data-tab="tabAdmin">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Admin & PIN</span>
+        </button>
       </nav>
 
-      <!-- TAB 1: FORM INPUT -->
-      <section id="tabInput" class="tab-panel"></section>
+      <div class="sidebar-footer">
+        <div class="sidebar-info-card">
+          <div class="info-badge">LIVE SYNC</div>
+          <p>Terhubung ke Google Sheets terisolasi per divisi.</p>
+        </div>
+        <button type="button" id="btnLogout" class="btn-logout-side">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Keluar Sesi</span>
+        </button>
+      </div>
+    </aside>
 
-      <!-- TAB 2: DASHBOARD OEE -->
-      <section id="tabDashboard" class="tab-panel hidden"></section>
+    <!-- AREA KANAN: TOPBAR GELAP + WHITE ROUNDED WORKSPACE -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="status-dot"></span>
+          <span id="userGreeting" class="topbar-user">Operator Produksi</span>
+        </div>
+        <div class="topbar-right">
+          <div class="div-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            <select id="divisionSelector" class="division-select"></select>
+          </div>
+        </div>
+      </header>
 
-      <!-- TAB 3: SUPER ADMIN -->
-      <section id="tabAdmin" class="tab-panel hidden"></section>
+      <main class="workspace-canvas">
+        <section id="tabInput" class="tab-panel"></section>
+        <section id="tabDashboard" class="tab-panel hidden"></section>
+        <section id="tabAdmin" class="tab-panel hidden"></section>
 
-      <footer class="footer">System Management 2026</footer>
-    </main>
+        <footer class="workspace-footer">System Management 2026</footer>
+      </main>
+    </div>
+
   </div>
 
-  <script type="module" src="./js/auth.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module" src="js/auth.js"></script>
 </body>
 </html>
