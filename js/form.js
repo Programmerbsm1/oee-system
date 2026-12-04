@@ -62,6 +62,10 @@ function isValidDotNumber(valStr) {
   return /^\d+(\.\d+)?$/.test(valStr);
 }
 
+function isValidItemCode(valStr) {
+  return /^[A-Z0-9]+$/.test(valStr);
+}
+
 export function initForm(appState) {
   currentState = appState;
   const container = document.getElementById("tabInput");
@@ -121,7 +125,7 @@ export function initForm(appState) {
         border-color: #F59E0B;
         box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
       }
-      .saas-field input.input-invalid {
+      .input-invalid {
         border-color: #EF4444 !important;
         background: #FEF2F2 !important;
         box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14) !important;
@@ -524,14 +528,15 @@ function attachStrictValidation(prodRow) {
   const inpRpm = prodRow.querySelector(".inp-rpm");
   const inpFeeding = prodRow.querySelector(".inp-feeding");
 
-  // 2. Item Produk: Auto Huruf Besar + Deteksi Spasi Real-Time
+  // 2. Item Produk: Auto Huruf Besar + Wajib Nyambung (Tanpa Spasi, "-", atau "_")
   inpProduk.addEventListener("input", () => {
     const start = inpProduk.selectionStart;
     const end = inpProduk.selectionEnd;
     inpProduk.value = inpProduk.value.toUpperCase();
     inpProduk.setSelectionRange(start, end);
 
-    if (/\s/.test(inpProduk.value)) {
+    const val = inpProduk.value;
+    if (val !== "" && !isValidItemCode(val)) {
       inpProduk.classList.add("input-invalid");
     } else {
       inpProduk.classList.remove("input-invalid");
@@ -540,11 +545,12 @@ function attachStrictValidation(prodRow) {
   });
 
   inpProduk.addEventListener("blur", async () => {
-    if (/\s/.test(inpProduk.value)) {
+    const val = inpProduk.value;
+    if (val !== "" && !isValidItemCode(val)) {
       inpProduk.classList.add("input-invalid");
       await showDialog({
         title: "Format Item Produk Salah",
-        message: `Item Produk "${inpProduk.value}" mengandung spasi.\n\nPenulisan Item Produk wajib HURUF BESAR semua dan TIDAK BOLEH ada spasi di depan, tengah, maupun belakang.`
+        message: `Item Produk "${val}" tidak valid.\n\nPenulisan Item Produk wajib HURUF BESAR semua, NYAMBUNG (tanpa spasi), dan DILARANG menggunakan tanda strip (-), garis bawah (_), atau simbol lainnya.\n\nContoh benar: MBBK7501`
       });
     }
   });
@@ -636,8 +642,8 @@ function addProductAndLossBlock() {
     <div class="sub-block-body">
       <div class="saas-grid-3" style="margin-bottom:14px;">
         <div class="saas-field">
-          <label>Item Produk (Tanpa Spasi)</label>
-          <input type="text" class="inp-produk" placeholder="Contoh: MB-BK7501" style="text-transform:uppercase;">
+          <label>Item Produk (Nyambung Tanpa Simbol)</label>
+          <input type="text" class="inp-produk" placeholder="Contoh: MBBK7501" style="text-transform:uppercase;">
         </div>
         <div class="saas-field">
           <label>Speed (kg/menit — Desimal Titik)</label>
@@ -941,7 +947,6 @@ async function handleSubmitForm() {
     const inpRpm = row.querySelector(".inp-rpm");
     const inpFeeding = row.querySelector(".inp-feeding");
 
-    // Paksa uppercase pada Item Produk
     inpProduk.value = inpProduk.value.toUpperCase();
     const rawProduk = inpProduk.value;
     const speedStr = inpSpeed.value.trim();
@@ -951,29 +956,29 @@ async function handleSubmitForm() {
     const rpmStr = inpRpm.value.trim();
     const feedingStr = inpFeeding.value.trim();
 
-    // Validasi 2: Item Produk wajib diisi & bebas spasi
+    // Validasi 2: Item Produk wajib diisi, huruf besar, nyambung tanpa spasi, tanpa "-" atau "_"
     if (!rawProduk) {
       await showDialog({ title: "Data Produk Kosong", message: `Pada ${prodLabel}, Item Produk wajib diisi.` });
       return;
     }
-    if (/\s/.test(rawProduk)) {
+    if (!isValidItemCode(rawProduk)) {
       inpProduk.classList.add("input-invalid");
       await showDialog({
         title: "Format Item Produk Salah",
-        message: `Pada ${prodLabel} ("${rawProduk}"), Item Produk wajib HURUF BESAR semua dan TIDAK BOLEH ada spasi di depan, tengah, atau belakang.`
+        message: `Pada ${prodLabel} ("${rawProduk}"), penulisan Item Produk wajib HURUF BESAR semua, NYAMBUNG (tanpa spasi), dan DILARANG memakai tanda strip (-), garis bawah (_), atau simbol lainnya.`
       });
       return;
     }
 
     // Validasi 3: Speed, Output, Residu wajib angka & koma pakai titik (.)
     const decChecks = [
-      { str: speedStr, name: "Speed (kg/menit)", el: inpSpeed, required: true },
-      { str: outputStr, name: "Output (kg)", el: inpOutput, required: true },
-      { str: wasteStr, name: "Residu / Waste (kg)", el: inpWaste, required: true }
+      { str: speedStr, name: "Speed (kg/menit)", el: inpSpeed },
+      { str: outputStr, name: "Output (kg)", el: inpOutput },
+      { str: wasteStr, name: "Residu / Waste (kg)", el: inpWaste }
     ];
 
     for (const item of decChecks) {
-      if (item.required && item.str === "") {
+      if (item.str === "") {
         item.el.classList.add("input-invalid");
         await showDialog({ title: "Data Belum Lengkap", message: `Pada ${prodLabel}, kolom ${item.name} wajib diisi.` });
         return;
@@ -1032,6 +1037,7 @@ async function handleSubmitForm() {
     const rpm = Number(rpmStr);
     const feeding = Number(feedingStr);
 
+    // Validasi 5: Log Kegiatan & Losses (4 kolom wajib sejajar: Dari, Sampai, Keterangan, Tipe Losess)
     if (lossBlocks[idx]) {
       const trList = lossBlocks[idx].querySelectorAll(".loss-tr");
       for (let rIdx = 0; rIdx < trList.length; rIdx++) {
@@ -1041,13 +1047,16 @@ async function handleSubmitForm() {
         const dariM = tr.querySelector(".sel-dari-m");
         const sampaiH = tr.querySelector(".sel-sampai-h");
         const sampaiM = tr.querySelector(".sel-sampai-m");
+        const inpKet = tr.querySelector(".inp-ket-kegiatan");
+        const inpTipe = tr.querySelector(".inp-tipe-loss");
 
         const sStr = getTimeString(dariH, dariM);
         const eStr = getTimeString(sampaiH, sampaiM);
         const durasi = Number(tr.querySelector(".inp-menit-loss").value) || 0;
-        const ket = tr.querySelector(".inp-ket-kegiatan").value.trim();
-        const kategori = tr.querySelector(".inp-tipe-loss").value;
+        const ket = inpKet.value.trim();
+        const kategori = inpTipe.value;
 
+        // Cek jam menggantung (hanya pilih jam tanpa menit atau sebaliknya)
         if (hasPartialTime(dariH, dariM) || hasPartialTime(sampaiH, sampaiM)) {
           await showDialog({
             title: "Format Jam Belum Lengkap",
@@ -1056,36 +1065,60 @@ async function handleSubmitForm() {
           return;
         }
 
+        // Cek salah satu jam kosong (Dari terisi tapi Sampai kosong, atau sebaliknya)
         if (sStr && !eStr) {
           await showDialog({
-            title: "Ada Jam Menggantung",
-            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Dari (${sStr})" masih terisi tetapi "Sampai" kosong.\n\nJika kegiatan produk sudah selesai, klik tombol "×" di samping jam ${sStr} untuk menghapusnya.`
+            title: "Jam Sampai Belum Diisi",
+            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Dari (${sStr})" sudah terisi tetapi "Sampai" masih kosong.\n\nJika kegiatan sudah selesai di baris sebelumnya, klik tombol "×" di samping jam ${sStr} untuk menghapusnya.`
           });
           return;
         }
 
         if (!sStr && eStr) {
           await showDialog({
-            title: "Jam Mulai Kosong",
-            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Sampai (${eStr})" terisi tetapi "Dari" masih kosong.`
+            title: "Jam Dari Belum Diisi",
+            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Sampai (${eStr})" sudah terisi tetapi "Dari" masih kosong.`
           });
           return;
         }
 
-        if (sStr && eStr && !kategori) {
-          await showDialog({
-            title: "Tipe Losses Belum Dipilih",
-            message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Tipe Losess" masih kosong.\n\nSilakan pilih "RUN" jika mesin berjalan lancar, atau pilih kategori loss yang sesuai.`
-          });
-          return;
-        }
+        const hasTime = Boolean(sStr && eStr);
+        const hasDesc = Boolean(ket);
+        const hasType = Boolean(kategori);
 
-        if ((kategori || ket) && (!sStr || !eStr)) {
-          await showDialog({
-            title: "Jam Kegiatan Belum Diisi",
-            message: `Pada ${prodLabel} (Baris ${rowNum}), Anda sudah mengisi kegiatan/tipe loss tetapi jam "Dari" dan "Sampai" belum diisi.`
-          });
-          return;
+        // Jika salah satu terisi (jam / keterangan / tipe), maka keempat-empatnya WAJIB terisi lengkap
+        if (hasTime || hasDesc || hasType) {
+          if (!hasTime) {
+            await showDialog({
+              title: "Jam Dari & Sampai Wajib Diisi",
+              message: `Pada ${prodLabel} (Baris ${rowNum}), Anda sudah mengisi Keterangan Kegiatan / Tipe Losess, tetapi jam "Dari" dan "Sampai" belum diisi.`
+            });
+            return;
+          }
+
+          if (!hasDesc && !hasType) {
+            await showDialog({
+              title: "Keterangan & Tipe Losess Wajib Diisi",
+              message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Keterangan Kegiatan" dan "Tipe Losess" masih kosong.`
+            });
+            return;
+          }
+
+          if (!hasDesc) {
+            await showDialog({
+              title: "Keterangan Kegiatan Wajib Diisi",
+              message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Keterangan Kegiatan" masih kosong.\n\nSilakan isi keterangan kegiatannya (misal: Running normal, Pemanasan mesin, dll).`
+            });
+            return;
+          }
+
+          if (!hasType) {
+            await showDialog({
+              title: "Tipe Losess Wajib Dipilih",
+              message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Tipe Losess" belum dipilih.\n\nSilakan pilih "RUN" jika mesin berjalan lancar, atau pilih kategori loss yang sesuai.`
+            });
+            return;
+          }
         }
 
         if (kategori && kategori !== "RUN" && durasi > 0) {
