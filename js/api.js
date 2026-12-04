@@ -17,8 +17,8 @@ export function showDialog({ title = "INFORMASI", message = "", confirmText = "O
     const modal = document.getElementById("dialogModal");
     const titleEl = document.getElementById("dialogTitle");
     const msgEl = document.getElementById("dialogMessage");
-    const btnConfirm = document.getElementById("dialogConfirm");
-    const btnCancel = document.getElementById("dialogCancel");
+    const btnConfirm = document.getElementById("dialogConfirmBtn") || document.getElementById("dialogConfirm");
+    const btnCancel = document.getElementById("dialogCancelBtn") || document.getElementById("dialogCancel");
 
     titleEl.textContent = title;
     msgEl.textContent = message;
