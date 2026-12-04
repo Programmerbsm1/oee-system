@@ -16,6 +16,7 @@ const btnLogin = document.getElementById("btnLogin");
 const loginError = document.getElementById("loginError");
 const divisionSelector = document.getElementById("divisionSelector");
 const navAdminBtn = document.getElementById("navAdminBtn");
+const userGreeting = document.getElementById("userGreeting");
 
 async function handleLogin(pinValue) {
   const pin = String(pinValue || "").trim();
@@ -27,9 +28,13 @@ async function handleLogin(pinValue) {
 
   loginError.classList.add("hidden");
   try {
-    const authRes = await apiGet({ action: "auth", pin }, "Memeriksa PIN akses...");
+    const authRes = await apiGet({ action: "auth", pin }, "Memverifikasi PIN akses...");
     sessionStorage.setItem("oee_pin", pin);
     AppState.user = authRes.user;
+
+    if (userGreeting) {
+      userGreeting.textContent = `${authRes.user.nama} • ${authRes.user.role.replace("_", " ")}`;
+    }
 
     const defaultDiv = authRes.user.divisi === "ALL" ? "BLACK" : authRes.user.divisi;
     await loadDivisionContext(defaultDiv);
@@ -47,7 +52,7 @@ async function handleLogin(pinValue) {
 }
 
 export async function loadDivisionContext(divisiCode) {
-  const res = await apiGet({ action: "init", divisi: divisiCode }, `Memuat database ${divisiCode}...`);
+  const res = await apiGet({ action: "init", divisi: divisiCode }, `Memuat workspace ${divisiCode}...`);
   AppState.initData = res.data;
   AppState.activeDivisi = res.data.divisionInfo.kode;
 
@@ -61,7 +66,7 @@ function renderDivisionSelector(divisionsList, activeCode) {
   divisionsList.forEach((div) => {
     const opt = document.createElement("option");
     opt.value = div.kode;
-    opt.textContent = `DIVISI: ${div.nama.toUpperCase()}`;
+    opt.textContent = `Divisi ${div.nama}`;
     if (div.kode === activeCode) opt.selected = true;
     divisionSelector.appendChild(opt);
   });
@@ -77,11 +82,11 @@ function setupRoleUI() {
   }
 }
 
-// Event Listeners
 btnLogin.addEventListener("click", () => handleLogin(pinInput.value));
 pinInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") handleLogin(pinInput.value);
 });
+
 const togglePinBtn = document.getElementById("togglePinBtn");
 const eyeIcon = document.getElementById("eyeIcon");
 
@@ -94,11 +99,12 @@ if (togglePinBtn && pinInput) {
       : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
   });
 }
+
 divisionSelector.addEventListener("change", async (e) => {
   try {
     await loadDivisionContext(e.target.value);
   } catch (err) {
-    await showDialog({ title: "AKSES DITOLAK", message: err.message });
+    await showDialog({ title: "Akses Ditolak", message: err.message });
   }
 });
 
@@ -119,7 +125,6 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// Auto-login jika sesi PIN masih tersimpan di tab browser
 const savedPin = sessionStorage.getItem("oee_pin");
 if (savedPin) {
   handleLogin(savedPin);
