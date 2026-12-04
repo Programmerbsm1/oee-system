@@ -66,6 +66,25 @@ function isValidItemCode(valStr) {
   return /^[A-Z0-9]+$/.test(valStr);
 }
 
+function setFieldError(inputEl, message) {
+  const fieldWrap = inputEl.closest(".saas-field");
+  if (!fieldWrap) return;
+  let hint = fieldWrap.querySelector(".field-error-hint");
+
+  if (message) {
+    inputEl.classList.add("input-invalid");
+    if (!hint) {
+      hint = document.createElement("div");
+      hint.className = "field-error-hint";
+      fieldWrap.appendChild(hint);
+    }
+    hint.textContent = message;
+  } else {
+    inputEl.classList.remove("input-invalid");
+    if (hint) hint.remove();
+  }
+}
+
 export function initForm(appState) {
   currentState = appState;
   const container = document.getElementById("tabInput");
@@ -90,7 +109,7 @@ export function initForm(appState) {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
-        align-items: end;
+        align-items: start;
       }
       @media (max-width: 960px) {
         .saas-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -129,6 +148,13 @@ export function initForm(appState) {
         border-color: #EF4444 !important;
         background: #FEF2F2 !important;
         box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14) !important;
+      }
+      .field-error-hint {
+        margin-top: 5px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #DC2626;
+        line-height: 1.35;
       }
       .locked-field {
         background: #F3F4F6 !important;
@@ -278,8 +304,8 @@ export function initForm(appState) {
               </svg>
             </div>
             <div>
-              <h3 style="margin:0;">Panduan Pemilihan Tipe Loss & RUN</h3>
-              <span style="font-size:0.8rem; color:#6B7280;">Standar klasifikasi OEE PT Bukit Surya Mas</span>
+              <h3 style="margin:0;">Panduan Klasifikasi Loss & RUN</h3>
+              <span style="font-size:0.8rem; color:#6B7280;">Standar pencatatan OEE PT Bukit Surya Mas</span>
             </div>
           </div>
           <button type="button" id="btnCloseGuide" class="btn btn-soft">Tutup</button>
@@ -297,22 +323,22 @@ export function initForm(appState) {
             <tbody>
               <tr>
                 <td style="background:#1D4ED8; color:#FFFFFF; font-weight:800; text-align:center;">START UP</td>
-                <td>Semua persiapan <strong>SEBELUM mesin RUN</strong> pertama kali (Awal shift / Awal minggu / awal jalan / awal ganti produk).</td>
-                <td><ul><li>Pemanasan mesin & diehead awal shift / awal ganti produk</li><li>Checklist awal shift (cek magnet & cek pisau di jam awal / ganti produk)</li><li>Cleaning mesin di awal shift / awal ganti produk</li><li>Setting mesin di awal produksi / awal ganti produk</li></ul></td>
+                <td>Semua persiapan <strong>SEBELUM mesin RUN</strong> pertama kali (awal shift, awal minggu, atau awal ganti produk).</td>
+                <td><ul><li>Pemanasan mesin & diehead awal shift / awal ganti produk</li><li>Checklist awal shift (cek magnet & pisau)</li><li>Cleaning mesin di awal shift / awal ganti produk</li><li>Setting parameter awal produksi</li></ul></td>
               </tr>
               <tr>
                 <td style="background:#059669; color:#FFFFFF; font-weight:800; text-align:center;">CHANGE JIG</td>
-                <td>Bongkar-pasang komponen fisik / alat mekanis <strong>SETELAH mesin sempat RUN</strong>.</td>
+                <td>Bongkar-pasang komponen fisik / mekanis <strong>SETELAH mesin sempat RUN</strong>.</td>
                 <td><ul><li>Bongkar / pasang diehead</li><li>Ganti screen / saringan kawat</li><li>Ganti pisau potong</li></ul></td>
               </tr>
               <tr>
                 <td style="background:#DB2777; color:#FFFFFF; font-weight:800; text-align:center;">SETUP LOSS</td>
                 <td>Cleaning & penyetelan parameter akibat pergantian jenis produk/warna <strong>SETELAH mesin sempat RUN</strong>.</td>
-                <td><ul><li>Cleaning mesin & cutting di tengah running mesin akibat bahan overload</li><li>Setel ulang parameter (speed, RPM, suhu) di tengah running mesin</li></ul></td>
+                <td><ul><li>Cleaning mesin & cutting di tengah running akibat bahan overload</li><li>Setel ulang parameter (speed, RPM, suhu) di tengah running</li></ul></td>
               </tr>
               <tr>
                 <td style="background:#DC2626; color:#FFFFFF; font-weight:800; text-align:center;">FAILURE</td>
-                <td>Mesin berhenti karena kerusakan / error mekanis yang butuh perbaikan teknis oleh maintenance atau operator dalam waktu <strong>lebih dari 10 menit</strong>.</td>
+                <td>Mesin berhenti karena kerusakan / error mekanis yang membutuhkan perbaikan teknis <strong>&gt; 10 menit</strong>.</td>
                 <td><ul><li>Coupling spindle lepas / patah</li><li>Service main valve / drive error</li><li>Perbaikan spindle / motor</li></ul></td>
               </tr>
               <tr>
@@ -322,18 +348,18 @@ export function initForm(appState) {
               </tr>
               <tr>
                 <td style="background:#FACC15; color:#111827; font-weight:800; text-align:center;">PLAN DOWNTIME</td>
-                <td>Waktu berhenti yang sudah direncanakan dari jadwal kerja resmi pabrik.</td>
-                <td><ul><li>Jam Istirahat resmi</li><li>Preventive Maintenance (PM) terencana</li></ul></td>
+                <td>Waktu berhenti terencana sesuai jadwal resmi pabrik.</td>
+                <td><ul><li>Jam istirahat resmi</li><li>Preventive Maintenance (PM) terjadwal</li></ul></td>
               </tr>
               <tr>
                 <td style="background:#F97316; color:#FFFFFF; font-weight:800; text-align:center;">OTHER LOSS</td>
-                <td>Kehilangan waktu di luar kategori di atas (menunggu material, QC, forklift, listrik padam, instruksi produksi, dll).</td>
-                <td><ul><li>Mati listrik dari PLN</li><li>Menunggu bahan baku / hasil timbangan / tim Quality</li><li>Menunggu mix</li></ul></td>
+                <td>Kehilangan waktu di luar kategori di atas (menunggu material, QC, forklift, listrik padam, instruksi produksi).</td>
+                <td><ul><li>Listrik padam (PLN)</li><li>Menunggu bahan baku / hasil timbangan / tim Quality</li><li>Menunggu proses mix</li></ul></td>
               </tr>
               <tr>
                 <td style="background:#15803D; color:#FFFFFF; font-weight:800; text-align:center;">RUN</td>
-                <td>Mesin berjalan lancar dan sedang menghasilkan produk.</td>
-                <td><ul><li>Proses produksi jalan lancar tanpa kendala</li></ul></td>
+                <td>Mesin berjalan normal dan menghasilkan produk.</td>
+                <td><ul><li>Proses produksi berjalan lancar tanpa kendala</li></ul></td>
               </tr>
             </tbody>
           </table>
@@ -346,16 +372,16 @@ export function initForm(appState) {
             </thead>
             <tbody>
               <tr>
-                <td style="background:#FEF2F2; font-weight:700;">1. SEBELUM MESIN RUN (Awal Shift / Awal Produksi):</td>
+                <td style="background:#FEF2F2; font-weight:700;">1. Sebelum Mesin RUN (Awal Shift / Awal Produksi):</td>
               </tr>
               <tr>
-                <td>Apapun kegiatannya untuk persiapan menjalankan mesin — pemanasan (heating), bongkar/pasang komponen (Change Jig), pencucian (Cleaning), maupun penyetelan parameter — jika dilakukan sebelum produk pertama keluar dan mesin belum RUN, <strong>WAJIB DIKATEGORIKAN SEBAGAI START UP</strong>.</td>
+                <td>Seluruh aktivitas persiapan — pemanasan (heating), bongkar/pasang komponen, pencucian (cleaning), maupun penyetelan parameter — sebelum produk pertama keluar dan mesin belum RUN <strong>wajib dicatat sebagai START UP</strong>.</td>
               </tr>
               <tr>
-                <td style="background:#FEF2F2; font-weight:700;">2. SETELAH MESIN SEMPAT RUN (Tengah Shift):</td>
+                <td style="background:#FEF2F2; font-weight:700;">2. Setelah Mesin Sempat RUN (Tengah Shift):</td>
               </tr>
               <tr>
-                <td>Bongkar-pasang komponen fisik masuk ke <strong>CHANGE JIG</strong>, sedangkan Cleaning / Penyesuaian parameter karena bahan overload masuk ke <strong>SETUP LOSS</strong>.</td>
+                <td>Bongkar-pasang komponen fisik masuk ke <strong>CHANGE JIG</strong>, sedangkan cleaning atau penyesuaian parameter akibat bahan overload masuk ke <strong>SETUP LOSS</strong>.</td>
               </tr>
             </tbody>
           </table>
@@ -367,7 +393,7 @@ export function initForm(appState) {
     <div class="page-header-row">
       <div>
         <h1 class="page-title">Laporan Produksi — Divisi ${divisionInfo.nama}</h1>
-        <p class="page-subtitle">Input hasil output mesin dan log kegiatan operasional harian secara real-time.</p>
+        <p class="page-subtitle">Pencatatan output mesin dan log aktivitas operasional harian secara real-time.</p>
       </div>
       <button type="button" id="btnOpenGuide" class="btn btn-dark">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2">
@@ -414,7 +440,7 @@ export function initForm(appState) {
           <input type="date" id="inpTanggal" value="${today}">
         </div>
         <div class="saas-field">
-          <label for="inpWeek">Week (Otomatis)</label>
+          <label for="inpWeek">Week</label>
           <input type="number" id="inpWeek" class="locked-field" value="${defaultWeek}" readonly tabindex="-1">
         </div>
         <div class="saas-field">
@@ -438,7 +464,7 @@ export function initForm(appState) {
           </select>
         </div>
         <div class="saas-field">
-          <label for="inpOperator">Nama Operator (Huruf Besar)</label>
+          <label for="inpOperator">Nama Operator</label>
           <input type="text" id="inpOperator" placeholder="Contoh: IBNU" style="text-transform:uppercase;">
         </div>
       </div>
@@ -456,7 +482,7 @@ export function initForm(appState) {
     <!-- KARTU 3: CATATAN KEGIATAN & LOSSES PER PRODUK -->
     <div class="card">
       <div class="card-header-flex">
-        <h2 class="card-title">3. Log Kegiatan & Losses per Produk (Format 24 Jam)</h2>
+        <h2 class="card-title">3. Log Kegiatan & Losses per Produk</h2>
       </div>
       <div id="lossBlocksContainer"></div>
     </div>
@@ -474,7 +500,7 @@ export function initForm(appState) {
     if (e.target === guideModal) guideModal.classList.add("hidden");
   });
 
-  // Auto UPPERCASE Nama Operator secara real-time
+  // Auto UPPERCASE Nama Operator
   const inpOperator = document.getElementById("inpOperator");
   inpOperator.addEventListener("input", () => {
     const start = inpOperator.selectionStart;
@@ -528,102 +554,72 @@ function attachStrictValidation(prodRow) {
   const inpRpm = prodRow.querySelector(".inp-rpm");
   const inpFeeding = prodRow.querySelector(".inp-feeding");
 
-  // 2. Item Produk: Auto Huruf Besar + Wajib Nyambung (Tanpa Spasi, "-", atau "_")
-  inpProduk.addEventListener("input", () => {
+  // 1. Kode Item Produk: Huruf besar, nyambung tanpa spasi, tanpa "-" atau "_"
+  const validateItemField = () => {
     const start = inpProduk.selectionStart;
     const end = inpProduk.selectionEnd;
     inpProduk.value = inpProduk.value.toUpperCase();
-    inpProduk.setSelectionRange(start, end);
+    if (start !== null && end !== null) inpProduk.setSelectionRange(start, end);
 
     const val = inpProduk.value;
-    if (val !== "" && !isValidItemCode(val)) {
-      inpProduk.classList.add("input-invalid");
+    if (val === "") {
+      setFieldError(inpProduk, "");
+    } else if (!isValidItemCode(val)) {
+      setFieldError(inpProduk, 'Tulis menyambung (huruf & angka saja, tanpa spasi, "-", atau "_").');
     } else {
-      inpProduk.classList.remove("input-invalid");
+      setFieldError(inpProduk, "");
     }
     syncProductIndices();
-  });
+  };
 
-  inpProduk.addEventListener("blur", async () => {
-    const val = inpProduk.value;
-    if (val !== "" && !isValidItemCode(val)) {
-      inpProduk.classList.add("input-invalid");
-      await showDialog({
-        title: "Format Item Produk Salah",
-        message: `Item Produk "${val}" tidak valid.\n\nPenulisan Item Produk wajib HURUF BESAR semua, NYAMBUNG (tanpa spasi), dan DILARANG menggunakan tanda strip (-), garis bawah (_), atau simbol lainnya.\n\nContoh benar: MBBK7501`
-      });
-    }
-  });
+  inpProduk.addEventListener("input", validateItemField);
+  inpProduk.addEventListener("blur", validateItemField);
 
-  // 3. Speed, Output, Residu: Wajib Angka & Koma Pakai Titik (.)
+  // 2. Speed, Output, Residu: Wajib angka & desimal memakai titik (.)
   const decimalFields = [
-    { el: inpSpeed, label: "Speed (kg/menit)" },
-    { el: inpOutput, label: "Output (kg)" },
-    { el: inpWaste, label: "Residu / Waste (kg)" }
+    { el: inpSpeed, label: "Speed" },
+    { el: inpOutput, label: "Output" },
+    { el: inpWaste, label: "Residu" }
   ];
 
   decimalFields.forEach(({ el, label }) => {
-    el.addEventListener("input", () => {
+    const validateDec = () => {
       const val = el.value.trim();
-      if (val !== "" && !isValidDotNumber(val)) {
-        el.classList.add("input-invalid");
-      } else {
-        el.classList.remove("input-invalid");
-      }
-    });
-
-    el.addEventListener("blur", async () => {
-      const val = el.value.trim();
-      if (val === "") return;
-      if (val.includes(",")) {
-        el.classList.add("input-invalid");
-        await showDialog({
-          title: "Gunakan Titik (.) untuk Koma",
-          message: `Pada kolom ${label} ("${val}"), penulisan angka desimal wajib menggunakan TITIK (.), bukan koma (,).\n\nContoh benar: 12.5`
-        });
+      if (val === "") {
+        setFieldError(el, "");
+      } else if (val.includes(",")) {
+        setFieldError(el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
       } else if (!isValidDotNumber(val)) {
-        el.classList.add("input-invalid");
-        await showDialog({
-          title: `Format ${label} Tidak Valid`,
-          message: `Kolom ${label} wajib diisi angka (gunakan titik "." untuk desimal).`
-        });
+        setFieldError(el, `${label} hanya boleh berisi angka dan titik "."`);
+      } else {
+        setFieldError(el, "");
       }
-    });
+    };
+    el.addEventListener("input", validateDec);
+    el.addEventListener("blur", validateDec);
   });
 
-  // 4. RPM & Feeding: Wajib Angka
+  // 3. RPM & Feeding: Wajib angka
   const numericFields = [
     { el: inpRpm, label: "RPM Extruder" },
     { el: inpFeeding, label: "Feeding" }
   ];
 
   numericFields.forEach(({ el, label }) => {
-    el.addEventListener("input", () => {
+    const validateNum = () => {
       const val = el.value.trim();
-      if (val !== "" && !isValidDotNumber(val)) {
-        el.classList.add("input-invalid");
-      } else {
-        el.classList.remove("input-invalid");
-      }
-    });
-
-    el.addEventListener("blur", async () => {
-      const val = el.value.trim();
-      if (val === "") return;
-      if (val.includes(",")) {
-        el.classList.add("input-invalid");
-        await showDialog({
-          title: "Gunakan Titik (.) untuk Desimal",
-          message: `Pada kolom ${label} ("${val}"), gunakan tanda titik (.) untuk desimal, bukan koma (,).`
-        });
+      if (val === "") {
+        setFieldError(el, "");
+      } else if (val.includes(",")) {
+        setFieldError(el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
       } else if (!isValidDotNumber(val)) {
-        el.classList.add("input-invalid");
-        await showDialog({
-          title: `${label} Wajib Angka`,
-          message: `Kolom ${label} ("${val}") wajib diisi angka saja tanpa huruf atau spasi.`
-        });
+        setFieldError(el, `${label} hanya boleh diisi angka.`);
+      } else {
+        setFieldError(el, "");
       }
-    });
+    };
+    el.addEventListener("input", validateNum);
+    el.addEventListener("blur", validateNum);
   });
 }
 
@@ -642,36 +638,36 @@ function addProductAndLossBlock() {
     <div class="sub-block-body">
       <div class="saas-grid-3" style="margin-bottom:14px;">
         <div class="saas-field">
-          <label>Item Produk (Nyambung Tanpa Simbol)</label>
+          <label>Kode Item Produk</label>
           <input type="text" class="inp-produk" placeholder="Contoh: MBBK7501" style="text-transform:uppercase;">
         </div>
         <div class="saas-field">
-          <label>Speed (kg/menit — Desimal Titik)</label>
+          <label>Speed (kg/menit)</label>
           <input type="text" inputmode="decimal" class="inp-speed" placeholder="Contoh: 4.5">
         </div>
         <div class="saas-field">
-          <label>Output (kg — Desimal Titik)</label>
+          <label>Output (kg)</label>
           <input type="text" inputmode="decimal" class="inp-output" placeholder="Contoh: 1250.5">
         </div>
       </div>
       <div class="saas-grid-3">
         <div class="saas-field">
-          <label>Residu / Waste (kg — Desimal Titik)</label>
+          <label>Residu / Waste (kg)</label>
           <input type="text" inputmode="decimal" class="inp-waste" value="0">
         </div>
         <div class="saas-field">
-          <label>RPM Extruder (Wajib Angka)</label>
+          <label>RPM Extruder</label>
           <input type="text" inputmode="decimal" class="inp-rpm" placeholder="Contoh: 350">
         </div>
         <div class="saas-field">
-          <label>Feeding (Wajib Angka)</label>
+          <label>Feeding</label>
           <input type="text" inputmode="decimal" class="inp-feeding" placeholder="Contoh: 45">
         </div>
       </div>
       <div style="margin-top:14px; padding-top:14px; border-top:1px dashed #E5E7EB; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
         <div>
-          <div style="font-size:0.82rem; font-weight:700; color:#111827;">Working Time Produk (Otomatis)</div>
-          <div style="font-size:0.76rem; color:#6B7280;">Dihitung otomatis dari rentang jam RUN dikurangi total losses produk ini</div>
+          <div style="font-size:0.82rem; font-weight:700; color:#111827;">Working Time Produk</div>
+          <div style="font-size:0.76rem; color:#6B7280;">Otomatis dihitung dari rentang jam RUN dikurangi total losses produk ini</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           <input type="number" class="inp-wt-prod locked-field" value="0" readonly tabindex="-1" style="width:110px; height:40px; text-align:center; border-radius:10px; border:1.5px solid #E5E7EB; font-size:0.98rem;">
@@ -695,11 +691,11 @@ function addProductAndLossBlock() {
         <table class="loss-sheet-table">
           <thead>
             <tr>
-              <th style="width:195px;">Dari (Jam 24H)</th>
-              <th style="width:195px;">Sampai (Jam 24H)</th>
-              <th style="width:78px;">Menit</th>
+              <th style="width:195px;">Dari (24 Jam)</th>
+              <th style="width:195px;">Sampai (24 Jam)</th>
+              <th style="width:78px;">Durasi</th>
               <th>Keterangan Kegiatan</th>
-              <th style="width:190px;">Tipe Losess</th>
+              <th style="width:190px;">Tipe Losses</th>
               <th style="width:44px;"></th>
             </tr>
           </thead>
@@ -742,7 +738,7 @@ function appendLossTableRow(tbody) {
         <select class="sel-dari-h">${HOUR_OPTIONS}</select>
         <span>:</span>
         <select class="sel-dari-m">${MIN_OPTIONS}</select>
-        <button type="button" class="btn-clear-time btn-clear-dari" title="Hapus jam mulai">×</button>
+        <button type="button" class="btn-clear-time btn-clear-dari" title="Reset jam mulai">×</button>
       </div>
     </td>
     <td>
@@ -750,14 +746,14 @@ function appendLossTableRow(tbody) {
         <select class="sel-sampai-h">${HOUR_OPTIONS}</select>
         <span>:</span>
         <select class="sel-sampai-m">${MIN_OPTIONS}</select>
-        <button type="button" class="btn-clear-time btn-clear-sampai" title="Hapus jam selesai">×</button>
+        <button type="button" class="btn-clear-time btn-clear-sampai" title="Reset jam selesai">×</button>
       </div>
     </td>
     <td><input type="number" class="inp-menit-loss locked-field" value="0" readonly tabindex="-1"></td>
-    <td><input type="text" list="lossList" class="inp-ket-kegiatan" placeholder="Pilih / ketik kegiatan"></td>
+    <td><input type="text" list="lossList" class="inp-ket-kegiatan" placeholder="Pilih atau ketik aktivitas"></td>
     <td>
       <select class="inp-tipe-loss">
-        <option value="">-- Pilih Tipe --</option>
+        <option value="">Pilih tipe...</option>
         <option value="RUN">RUN</option>
         <option value="START UP">START UP</option>
         <option value="CHANGE JIG">CHANGE JIG</option>
@@ -899,17 +895,17 @@ function recalculateAll() {
     kpiRemNote.className = "kpi-meta";
     if (remaining === 0 && targetShift > 0) {
       kpiBadge.classList.add("status-ok");
-      kpiBadge.textContent = "Waktu Shift Pas 100%";
+      kpiBadge.textContent = "Waktu Shift Sesuai Target";
       kpiRemNote.classList.add("status-ok");
-      kpiRemNote.textContent = "Lengkap sesuai target";
+      kpiRemNote.textContent = "Alokasi 100% lengkap";
     } else if (remaining < 0) {
       kpiBadge.classList.add("status-warn");
       kpiBadge.textContent = `Melebihi ${Math.abs(remaining)} mnt`;
       kpiRemNote.classList.add("status-warn");
-      kpiRemNote.textContent = "Cek kembali rentang jam";
+      kpiRemNote.textContent = "Periksa kembali rentang jam";
     } else {
-      kpiBadge.textContent = `Total ${totalAccounted} / ${targetShift} mnt`;
-      kpiRemNote.textContent = "Sisa menit tersedia";
+      kpiBadge.textContent = `Tercatat ${totalAccounted} / ${targetShift} mnt`;
+      kpiRemNote.textContent = "Sisa alokasi waktu";
     }
   }
 }
@@ -925,7 +921,10 @@ async function handleSubmitForm() {
   const inputBy = currentState.user?.nama || "";
 
   if (!tanggal || !operator) {
-    await showDialog({ title: "Data Belum Lengkap", message: "Tanggal produksi dan Nama Operator wajib diisi." });
+    await showDialog({
+      title: "Identitas Produksi Belum Lengkap",
+      message: "Harap isi Tanggal Produksi dan Nama Operator terlebih dahulu."
+    });
     return;
   }
 
@@ -938,7 +937,7 @@ async function handleSubmitForm() {
 
   for (let idx = 0; idx < prodRows.length; idx++) {
     const row = prodRows[idx];
-    const prodLabel = `PRODUK ${idx + 1}`;
+    const prodLabel = `Produk ${idx + 1}`;
 
     const inpProduk = row.querySelector(".inp-produk");
     const inpSpeed = row.querySelector(".inp-speed");
@@ -956,21 +955,20 @@ async function handleSubmitForm() {
     const rpmStr = inpRpm.value.trim();
     const feedingStr = inpFeeding.value.trim();
 
-    // Validasi 2: Item Produk wajib diisi, huruf besar, nyambung tanpa spasi, tanpa "-" atau "_"
     if (!rawProduk) {
-      await showDialog({ title: "Data Produk Kosong", message: `Pada ${prodLabel}, Item Produk wajib diisi.` });
+      setFieldError(inpProduk, "Kode item wajib diisi.");
+      await showDialog({ title: "Kode Item Kosong", message: `Harap isi Kode Item Produk pada ${prodLabel}.` });
       return;
     }
     if (!isValidItemCode(rawProduk)) {
-      inpProduk.classList.add("input-invalid");
+      setFieldError(inpProduk, 'Tulis menyambung (huruf & angka saja, tanpa spasi, "-", atau "_").');
       await showDialog({
-        title: "Format Item Produk Salah",
-        message: `Pada ${prodLabel} ("${rawProduk}"), penulisan Item Produk wajib HURUF BESAR semua, NYAMBUNG (tanpa spasi), dan DILARANG memakai tanda strip (-), garis bawah (_), atau simbol lainnya.`
+        title: "Format Kode Item Tidak Valid",
+        message: `Kode item "${rawProduk}" pada ${prodLabel} tidak sesuai standar.\n\nGunakan huruf kapital dan angka yang menyambung tanpa spasi, tanda hubung (-), atau garis bawah (_). Contoh: MBBK7501.`
       });
       return;
     }
 
-    // Validasi 3: Speed, Output, Residu wajib angka & koma pakai titik (.)
     const decChecks = [
       { str: speedStr, name: "Speed (kg/menit)", el: inpSpeed },
       { str: outputStr, name: "Output (kg)", el: inpOutput },
@@ -979,29 +977,28 @@ async function handleSubmitForm() {
 
     for (const item of decChecks) {
       if (item.str === "") {
-        item.el.classList.add("input-invalid");
-        await showDialog({ title: "Data Belum Lengkap", message: `Pada ${prodLabel}, kolom ${item.name} wajib diisi.` });
+        setFieldError(item.el, `${item.name} wajib diisi.`);
+        await showDialog({ title: "Data Belum Lengkap", message: `Harap isi kolom ${item.name} pada ${prodLabel}.` });
         return;
       }
       if (item.str.includes(",")) {
-        item.el.classList.add("input-invalid");
+        setFieldError(item.el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
         await showDialog({
-          title: "Gunakan Titik (.) untuk Koma",
-          message: `Pada ${prodLabel}, kolom ${item.name} ("${item.str}") menggunakan koma.\n\nWajib gunakan tanda TITIK (.) sebagai pemisah desimal.`
+          title: "Format Desimal Tidak Valid",
+          message: `Nilai "${item.str}" pada ${item.name} (${prodLabel}) menggunakan koma.\n\nGunakan tanda titik (.) sebagai pemisah desimal. Contoh: 4.5.`
         });
         return;
       }
       if (!isValidDotNumber(item.str)) {
-        item.el.classList.add("input-invalid");
+        setFieldError(item.el, `${item.name} wajib berupa angka.`);
         await showDialog({
-          title: `Format ${item.name} Salah`,
-          message: `Pada ${prodLabel}, kolom ${item.name} wajib diisi angka valid dengan titik (.) untuk desimal.`
+          title: `Nilai ${item.name} Tidak Valid`,
+          message: `Kolom ${item.name} pada ${prodLabel} harus berisi angka valid.`
         });
         return;
       }
     }
 
-    // Validasi 4: RPM & Feeding wajib angka
     const numChecks = [
       { str: rpmStr, name: "RPM Extruder", el: inpRpm },
       { str: feedingStr, name: "Feeding", el: inpFeeding }
@@ -1009,23 +1006,23 @@ async function handleSubmitForm() {
 
     for (const item of numChecks) {
       if (item.str === "") {
-        item.el.classList.add("input-invalid");
-        await showDialog({ title: "Data Belum Lengkap", message: `Pada ${prodLabel}, kolom ${item.name} wajib diisi.` });
+        setFieldError(item.el, `${item.name} wajib diisi.`);
+        await showDialog({ title: "Data Belum Lengkap", message: `Harap isi kolom ${item.name} pada ${prodLabel}.` });
         return;
       }
       if (item.str.includes(",")) {
-        item.el.classList.add("input-invalid");
+        setFieldError(item.el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
         await showDialog({
-          title: "Gunakan Titik (.) untuk Desimal",
-          message: `Pada ${prodLabel}, kolom ${item.name} ("${item.str}") wajib memakai titik (.) jika desimal, bukan koma (,).`
+          title: "Format Angka Tidak Valid",
+          message: `Nilai "${item.str}" pada ${item.name} (${prodLabel}) menggunakan koma. Gunakan tanda titik (.) untuk desimal.`
         });
         return;
       }
       if (!isValidDotNumber(item.str)) {
-        item.el.classList.add("input-invalid");
+        setFieldError(item.el, `${item.name} wajib berupa angka.`);
         await showDialog({
           title: `${item.name} Wajib Angka`,
-          message: `Pada ${prodLabel}, kolom ${item.name} ("${item.str}") wajib diisi angka saja.`
+          message: `Kolom ${item.name} pada ${prodLabel} hanya boleh berisi angka.`
         });
         return;
       }
@@ -1037,7 +1034,6 @@ async function handleSubmitForm() {
     const rpm = Number(rpmStr);
     const feeding = Number(feedingStr);
 
-    // Validasi 5: Log Kegiatan & Losses (4 kolom wajib sejajar: Dari, Sampai, Keterangan, Tipe Losess)
     if (lossBlocks[idx]) {
       const trList = lossBlocks[idx].querySelectorAll(".loss-tr");
       for (let rIdx = 0; rIdx < trList.length; rIdx++) {
@@ -1056,28 +1052,26 @@ async function handleSubmitForm() {
         const ket = inpKet.value.trim();
         const kategori = inpTipe.value;
 
-        // Cek jam menggantung (hanya pilih jam tanpa menit atau sebaliknya)
         if (hasPartialTime(dariH, dariM) || hasPartialTime(sampaiH, sampaiM)) {
           await showDialog({
             title: "Format Jam Belum Lengkap",
-            message: `Pada ${prodLabel} (Baris ${rowNum}), pilihan Jam dan Menit harus diisi lengkap.`
+            message: `Pada ${prodLabel} baris ke-${rowNum}, harap lengkapi pilihan jam dan menit.`
           });
           return;
         }
 
-        // Cek salah satu jam kosong (Dari terisi tapi Sampai kosong, atau sebaliknya)
         if (sStr && !eStr) {
           await showDialog({
-            title: "Jam Sampai Belum Diisi",
-            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Dari (${sStr})" sudah terisi tetapi "Sampai" masih kosong.\n\nJika kegiatan sudah selesai di baris sebelumnya, klik tombol "×" di samping jam ${sStr} untuk menghapusnya.`
+            title: "Jam Selesai Belum Diisi",
+            message: `Pada ${prodLabel} baris ke-${rowNum}, waktu mulai (${sStr}) sudah diisi tetapi waktu selesai masih kosong.\n\nJika aktivitas sudah selesai di baris sebelumnya, klik tombol "×" di samping jam ${sStr} untuk mengosongkannya.`
           });
           return;
         }
 
         if (!sStr && eStr) {
           await showDialog({
-            title: "Jam Dari Belum Diisi",
-            message: `Pada ${prodLabel} (Baris ${rowNum}), kolom "Sampai (${eStr})" sudah terisi tetapi "Dari" masih kosong.`
+            title: "Jam Mulai Belum Diisi",
+            message: `Pada ${prodLabel} baris ke-${rowNum}, waktu selesai (${eStr}) sudah diisi tetapi waktu mulai masih kosong.`
           });
           return;
         }
@@ -1086,36 +1080,35 @@ async function handleSubmitForm() {
         const hasDesc = Boolean(ket);
         const hasType = Boolean(kategori);
 
-        // Jika salah satu terisi (jam / keterangan / tipe), maka keempat-empatnya WAJIB terisi lengkap
         if (hasTime || hasDesc || hasType) {
           if (!hasTime) {
             await showDialog({
-              title: "Jam Dari & Sampai Wajib Diisi",
-              message: `Pada ${prodLabel} (Baris ${rowNum}), Anda sudah mengisi Keterangan Kegiatan / Tipe Losess, tetapi jam "Dari" dan "Sampai" belum diisi.`
+              title: "Rentang Waktu Belum Diisi",
+              message: `Pada ${prodLabel} baris ke-${rowNum}, keterangan atau tipe loss sudah diisi tetapi jam mulai dan selesai masih kosong.`
             });
             return;
           }
 
           if (!hasDesc && !hasType) {
             await showDialog({
-              title: "Keterangan & Tipe Losess Wajib Diisi",
-              message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Keterangan Kegiatan" dan "Tipe Losess" masih kosong.`
+              title: "Detail Aktivitas Belum Diisi",
+              message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap isi Keterangan Kegiatan dan pilih Tipe Losses.`
             });
             return;
           }
 
           if (!hasDesc) {
             await showDialog({
-              title: "Keterangan Kegiatan Wajib Diisi",
-              message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Keterangan Kegiatan" masih kosong.\n\nSilakan isi keterangan kegiatannya (misal: Running normal, Pemanasan mesin, dll).`
+              title: "Keterangan Kegiatan Kosong",
+              message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap isi Keterangan Kegiatan.`
             });
             return;
           }
 
           if (!hasType) {
             await showDialog({
-              title: "Tipe Losess Wajib Dipilih",
-              message: `Pada ${prodLabel} (Baris ${rowNum}, pukul ${sStr}–${eStr}), kolom "Tipe Losess" belum dipilih.\n\nSilakan pilih "RUN" jika mesin berjalan lancar, atau pilih kategori loss yang sesuai.`
+              title: "Tipe Losses Belum Dipilih",
+              message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap pilih Tipe Losses (atau pilih RUN jika mesin beroperasi normal).`
             });
             return;
           }
@@ -1133,8 +1126,8 @@ async function handleSubmitForm() {
 
     if (workingTimeProd <= 0) {
       await showDialog({
-        title: "Working Time Masih 0",
-        message: `Working Time pada ${prodLabel} (${rawProduk}) masih 0 menit. Pastikan log kegiatan RUN / produksi pada tabel bawah sudah diisi jam mulai dan selesainya.`
+        title: "Working Time Masih 0 Menit",
+        message: `Working Time untuk ${prodLabel} (${rawProduk}) masih 0 menit.\n\nPastikan log aktivitas RUN pada tabel di bawah sudah memiliki jam mulai dan jam selesai.`
       });
       return;
     }
@@ -1145,9 +1138,9 @@ async function handleSubmitForm() {
 
   const confirmed = await showDialog({
     title: "Konfirmasi Simpan Laporan",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift})?\n\n• Akun Penginput: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length}\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} item`,
-    confirmText: "Ya, Simpan Sekarang",
-    cancelText: "Periksa Lagi"
+    message: `Simpan laporan Divisi ${currentState.activeDivisi} — Mesin ${mesin} (${shift})?\n\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} entri`,
+    confirmText: "Simpan Laporan",
+    cancelText: "Periksa Kembali"
   });
 
   if (!confirmed) return;
@@ -1168,8 +1161,8 @@ async function handleSubmitForm() {
       losses
     };
 
-    const res = await apiPost(payload, "Menyimpan ke database spreadsheet...");
-    await showDialog({ title: "Berhasil Tersimpan", message: res.message });
+    const res = await apiPost(payload, "Menyimpan laporan produksi...");
+    await showDialog({ title: "Laporan Tersimpan", message: res.message });
     initForm(currentState);
   } catch (err) {
     await showDialog({ title: "Gagal Menyimpan", message: err.message });
