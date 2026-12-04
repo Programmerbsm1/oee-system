@@ -1,137 +1,202 @@
-import { apiGet, showDialog } from "./api.js";
+import { apiGet, apiPost, showDialog } from "./api.js";
 import { initForm } from "./form.js";
 import { initDashboard } from "./dashboard.js";
 import { initAdmin } from "./admin.js";
 
-export const AppState = {
+const SESSION_KEY = "oee_bsm_session_v1";
+
+export const appState = {
   user: null,
-  activeDivisi: null,
+  activeDivisi: "",
   initData: null
 };
 
-const loginModal = document.getElementById("loginModal");
-const mainApp = document.getElementById("mainApp");
-const pinInput = document.getElementById("pinInput");
-const btnLogin = document.getElementById("btnLogin");
-const loginError = document.getElementById("loginError");
-const divisionSelector = document.getElementById("divisionSelector");
-const navAdminBtn = document.getElementById("navAdminBtn");
-const userGreeting = document.getElementById("userGreeting");
+document.addEventListener("DOMContentLoaded", async () => {
+  bindLoginEvents();
+  bindNavigationEvents();
+  await restoreSessionIfAvailable();
+});
 
-async function handleLogin(pinValue) {
-  const pin = String(pinValue || "").trim();
+function bindLoginEvents() {
+  const btnLogin = document.getElementById("btnLogin");
+  const pinInput = document.getElementById("pinInput");
+  const togglePinBtn = document.getElementById("togglePinBtn");
+  const eyeIcon = document.getElementById("eyeIcon");
+  const btnLogout = document.getElementById("btnLogout");
+
+  if (togglePinBtn && pinInput && eyeIcon) {
+    togglePinBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const isPassword = pinInput.getAttribute("type") === "password";
+      pinInput.setAttribute("type", isPassword ? "text" : "password");
+
+      eyeIcon.innerHTML = isPassword
+        ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>`
+        : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
+    });
+  }
+
+  if (btnLogin) {
+    btnLogin.addEventListener("click", () => handleLogin());
+  }
+
+  if (pinInput) {
+    pinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleLogin();
+    });
+  }
+
+  if (btnLogout) {
+    btnLogout.addEventListener("click", async () => {
+      const ok = await showDialog({
+        title: "Keluar Sesi",
+        message: "Apakah Anda yakin ingin keluar dari sesi saat ini?",
+        confirmText: "Ya, Keluar",
+        cancelText: "Batal"
+      });
+      if (!ok) return;
+
+      sessionStorage.removeItem(SESSION_KEY);
+      appState.user = null;
+      appState.initData = null;
+      document.getElementById("pinInput").value = "";
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("loginModal").classList.remove("hidden");
+    });
+  }
+}
+
+function updateUserProfileUI(user) {
+  const userNameText = document.getElementById("userNameText");
+  const userRoleText = document.getElementById("userRoleText");
+  const userAvatar = document.getElementById("userAvatar");
+
+  const nama = user?.nama || "User";
+  const role = (user?.role || "").replace(/_/g, " ");
+
+  if (userNameText) userNameText.textContent = nama;
+  if (userRoleText) userRoleText.textContent = role;
+
+  if (userAvatar) {
+    const initials = nama
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join("");
+    userAvatar.textContent = initials || "U";
+  }
+}
+
+async function restoreSessionIfAvailable() {
+  const raw = sessionStorage.getItem(SESSION_KEY);
+  if (!raw) return;
+
+  try {
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.pin) return;
+    await handleLogin(saved.pin, saved.activeDivisi, true);
+  } catch (err) {
+    sessionStorage.removeItem(SESSION_KEY);
+  }
+}
+
+async function handleLogin(savedPin = null, savedDivisi = null, isSilentRestore = false) {
+  const pinInput = document.getElementById("pinInput");
+  const errorBox = document.getElementById("loginError");
+  const pin = savedPin || (pinInput ? pinInput.value.trim() : "");
+
   if (!pin) {
-    loginError.textContent = "Silakan masukkan PIN terlebih dahulu.";
-    loginError.classList.remove("hidden");
+    if (errorBox) {
+      errorBox.textContent = "Silakan masukkan PIN terlebih dahulu.";
+      errorBox.classList.remove("hidden");
+    }
     return;
   }
 
-  loginError.classList.add("hidden");
-  try {
-    const authRes = await apiGet({ action: "auth", pin }, "Memverifikasi PIN akses...");
-    sessionStorage.setItem("oee_pin", pin);
-    AppState.user = authRes.user;
+  if (errorBox) errorBox.classList.add("hidden");
 
-    if (userGreeting) {
-      userGreeting.textContent = `${authRes.user.nama} • ${authRes.user.role.replace("_", " ")}`;
+  try {
+    const authRes = await apiPost(
+      { action: "verify_pin", pin },
+      isSilentRestore ? "Memulihkan sesi..." : "Memverifikasi PIN..."
+    );
+
+    appState.user = authRes.user;
+    updateUserProfileUI(authRes.user);
+
+    const divSelector = document.getElementById("divisionSelector");
+    if (divSelector) {
+      divSelector.innerHTML = authRes.user.allowedDivisi
+        .map((div) => `<option value="${div}">Divisi ${div}</option>`)
+        .join("");
+
+      if (savedDivisi && authRes.user.allowedDivisi.includes(savedDivisi)) {
+        divSelector.value = savedDivisi;
+      }
+
+      appState.activeDivisi = divSelector.value;
+      divSelector.onchange = async () => {
+        appState.activeDivisi = divSelector.value;
+        saveSession(pin, appState.activeDivisi);
+        await loadDivisionWorkspace(appState.activeDivisi);
+      };
     }
 
-    const isAllDiv = authRes.user.divisi === "ALL";
-    const defaultDiv = isAllDiv ? "BLACK" : authRes.user.divisi;
-    const loadingLabel = isAllDiv
-      ? "Memuat workspace Super Admin (Semua Divisi)..."
-      : `Memuat workspace Divisi ${defaultDiv}...`;
+    saveSession(pin, appState.activeDivisi);
 
-    await loadDivisionContext(defaultDiv, loadingLabel);
+    const navAdminBtn = document.getElementById("navAdminBtn");
+    if (navAdminBtn) {
+      if (authRes.user.role === "SUPER_ADMIN") {
+        navAdminBtn.classList.remove("hidden");
+      } else {
+        navAdminBtn.classList.add("hidden");
+      }
+    }
 
-    loginModal.classList.add("hidden");
-    mainApp.classList.remove("hidden");
-    setupRoleUI();
+    document.getElementById("loginModal").classList.add("hidden");
+    document.getElementById("mainApp").classList.remove("hidden");
+
+    await loadDivisionWorkspace(appState.activeDivisi);
   } catch (err) {
-    sessionStorage.removeItem("oee_pin");
-    loginError.textContent = err.message;
-    loginError.classList.remove("hidden");
-    loginModal.classList.remove("hidden");
-    mainApp.classList.add("hidden");
+    sessionStorage.removeItem(SESSION_KEY);
+    if (errorBox) {
+      errorBox.textContent = err.message;
+      errorBox.classList.remove("hidden");
+    }
   }
 }
 
-export async function loadDivisionContext(divisiCode, customLoadingText) {
-  const message = customLoadingText || `Memuat workspace Divisi ${divisiCode}...`;
-  const res = await apiGet({ action: "init", divisi: divisiCode }, message);
-  AppState.initData = res.data;
-  AppState.activeDivisi = res.data.divisionInfo.kode;
-
-  renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
-  initForm(AppState);
-  initDashboard(AppState);
+function saveSession(pin, activeDivisi) {
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ pin, activeDivisi }));
 }
 
-function renderDivisionSelector(divisionsList, activeCode) {
-  divisionSelector.innerHTML = "";
-  divisionsList.forEach((div) => {
-    const opt = document.createElement("option");
-    opt.value = div.kode;
-    opt.textContent = `Divisi ${div.nama}`;
-    if (div.kode === activeCode) opt.selected = true;
-    divisionSelector.appendChild(opt);
-  });
-  divisionSelector.disabled = AppState.user.role !== "SUPER_ADMIN";
-}
+async function loadDivisionWorkspace(divisi) {
+  const initRes = await apiGet({ action: "init", divisi }, `Memuat data Divisi ${divisi}...`);
+  appState.initData = initRes;
 
-function setupRoleUI() {
-  if (AppState.user.role === "SUPER_ADMIN") {
-    navAdminBtn.classList.remove("hidden");
-    initAdmin(AppState);
-  } else {
-    navAdminBtn.classList.add("hidden");
+  initForm(appState);
+  initDashboard(appState);
+
+  if (appState.user.role === "SUPER_ADMIN") {
+    initAdmin(appState);
   }
 }
 
-btnLogin.addEventListener("click", () => handleLogin(pinInput.value));
-pinInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") handleLogin(pinInput.value);
-});
+function bindNavigationEvents() {
+  const tabButtons = document.querySelectorAll(".tab-btn");
+  const tabPanels = document.querySelectorAll(".tab-panel");
 
-const togglePinBtn = document.getElementById("togglePinBtn");
-const eyeIcon = document.getElementById("eyeIcon");
+  tabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-tab");
 
-if (togglePinBtn && pinInput) {
-  togglePinBtn.addEventListener("click", () => {
-    const isHidden = pinInput.type === "password";
-    pinInput.type = isHidden ? "text" : "password";
-    eyeIcon.innerHTML = isHidden
-      ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>`
-      : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
+      tabButtons.forEach((b) => b.classList.remove("active"));
+      tabPanels.forEach((p) => p.classList.add("hidden"));
+
+      btn.classList.add("active");
+      const targetPanel = document.getElementById(targetId);
+      if (targetPanel) targetPanel.classList.remove("hidden");
+    });
   });
-}
-
-divisionSelector.addEventListener("change", async (e) => {
-  try {
-    await loadDivisionContext(e.target.value);
-  } catch (err) {
-    await showDialog({ title: "Akses Ditolak", message: err.message });
-  }
-});
-
-document.getElementById("btnLogout").addEventListener("click", () => {
-  sessionStorage.removeItem("oee_pin");
-  pinInput.value = "";
-  mainApp.classList.add("hidden");
-  loginModal.classList.remove("hidden");
-});
-
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
-    btn.classList.add("active");
-    const targetId = btn.getAttribute("data-tab");
-    document.getElementById(targetId).classList.remove("hidden");
-  });
-});
-
-const savedPin = sessionStorage.getItem("oee_pin");
-if (savedPin) {
-  handleLogin(savedPin);
 }
