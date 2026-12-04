@@ -527,14 +527,14 @@ function addProductAndLossBlock() {
           <input type="number" step="any" class="inp-speed" placeholder="0">
         </div>
         <div class="saas-field">
-          <label>Residu / Waste (kg)</label>
-          <input type="number" step="any" class="inp-waste" value="0">
-        </div>
-      </div>
-      <div class="saas-grid-4">
-        <div class="saas-field">
           <label>Output (kg)</label>
           <input type="number" step="any" class="inp-output" placeholder="0">
+        </div>
+      </div>
+      <div class="saas-grid-3">
+        <div class="saas-field">
+          <label>Residu / Waste (kg)</label>
+          <input type="number" step="any" class="inp-waste" value="0">
         </div>
         <div class="saas-field">
           <label>RPM Extruder</label>
@@ -544,14 +544,20 @@ function addProductAndLossBlock() {
           <label>Feeding</label>
           <input type="text" class="inp-feeding" placeholder="Isi Feeding">
         </div>
-        <div class="saas-field">
-          <label>Working Time (Otomatis)</label>
-          <input type="number" class="inp-wt-prod locked-field" value="0" readonly tabindex="-1">
+      </div>
+      <div style="margin-top:14px; padding-top:14px; border-top:1px dashed #E5E7EB; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div style="font-size:0.82rem; font-weight:700; color:#111827;">Working Time Produk (Otomatis)</div>
+          <div style="font-size:0.76rem; color:#6B7280;">Dihitung otomatis dari rentang jam RUN dikurangi total losses produk ini</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="number" class="inp-wt-prod locked-field" value="0" readonly tabindex="-1" style="width:110px; height:40px; text-align:center; border-radius:10px; border:1.5px solid #E5E7EB; font-size:0.98rem;">
+          <span style="font-size:0.84rem; font-weight:700; color:#374151;">Menit</span>
         </div>
       </div>
     </div>
   `;
-
+  
   const lossBlock = document.createElement("div");
   lossBlock.className = "loss-block sub-block";
   lossBlock.innerHTML = `
