@@ -73,7 +73,7 @@
     </div>
   </div>
 
-  <!-- SHELL UTAMA APLIKASI (QUANTRO DARK FRAME + WHITE CANVAS) -->
+  <!-- SHELL UTAMA APLIKASI -->
   <div id="mainApp" class="app-shell hidden">
     
     <!-- SIDEBAR NAVIGASI KIRI -->
@@ -121,34 +121,30 @@
       </nav>
 
       <div class="sidebar-footer">
-      <div class="sidebar-user-card">
-        <div class="user-avatar" id="userAvatar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <div class="user-meta">
+            <div class="user-name" id="userNameText">Memuat...</div>
+            <div class="user-role" id="userRoleText">Role</div>
+          </div>
+        </div>
+        <button type="button" id="btnLogout" class="btn-logout-side">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
-        </div>
-        <div class="user-meta">
-          <div class="user-name" id="userNameText">Memuat...</div>
-          <div class="user-role" id="userRoleText">Role</div>
-        </div>
+          <span>Keluar Sesi</span>
+        </button>
       </div>
-      <button type="button" id="btnLogout" class="btn-logout-sidebar">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-          <polyline points="16 17 21 12 16 7"></polyline>
-          <line x1="21" y1="12" x2="9" y2="12"></line>
-        </svg>
-        <span>Keluar Sesi</span>
-      </button>
-    </div>
+    </aside>
 
     <!-- AREA KANAN: TOPBAR GELAP + WHITE ROUNDED WORKSPACE -->
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
           <span class="status-dot"></span>
-          <span id="userGreeting" class="topbar-user">Operator Produksi</span>
+          <span class="topbar-user">Live Production Sync</span>
         </div>
         <div class="topbar-right">
           <div class="div-pill">
