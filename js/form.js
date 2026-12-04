@@ -64,7 +64,6 @@ export function initForm(appState) {
   if (!container) return;
 
   const { divisionInfo, lossesDictionary } = appState.initData;
-  const inputterName = appState.user?.nama || "Unknown User";
   const today = new Date().toISOString().split("T")[0];
   const defaultWeek = getISOWeek(today);
   const defaultPola = getDefaultPolaShift(today);
@@ -397,12 +396,12 @@ export function initForm(appState) {
       </div>
     </div>
 
-    <!-- KARTU 1: IDENTITAS PRODUKSI -->
+    <!-- KARTU 1: IDENTITAS PRODUKSI (6 KOLOM RAPI) -->
     <div class="card">
       <div class="card-header-flex">
         <h2 class="card-title">1. Identitas Produksi</h2>
       </div>
-      <div class="saas-grid-3" style="margin-bottom:16px;">
+      <div class="saas-grid-3">
         <div class="saas-field">
           <label for="inpTanggal">Tanggal Produksi</label>
           <input type="date" id="inpTanggal" value="${today}">
@@ -419,8 +418,6 @@ export function initForm(appState) {
             <option value="300" ${defaultPola === "300" ? "selected" : ""}>3 Shift Sabtu (300 Menit)</option>
           </select>
         </div>
-      </div>
-      <div class="saas-grid-4">
         <div class="saas-field">
           <label for="inpMesin">Mesin</label>
           <select id="inpMesin">${machineOptions}</select>
@@ -436,10 +433,6 @@ export function initForm(appState) {
         <div class="saas-field">
           <label for="inpOperator">Nama Operator</label>
           <input type="text" id="inpOperator" placeholder="Ketik nama operator">
-        </div>
-        <div class="saas-field">
-          <label for="inpPenginput">Diinput Oleh (Otomatis)</label>
-          <input type="text" id="inpPenginput" class="locked-field" value="${inputterName}" readonly tabindex="-1">
         </div>
       </div>
     </div>
@@ -798,7 +791,7 @@ async function handleSubmitForm() {
   const mesin = document.getElementById("inpMesin").value;
   const shift = document.getElementById("inpShift").value;
   const operator = document.getElementById("inpOperator").value.trim();
-  const inputBy = document.getElementById("inpPenginput").value.trim();
+  const inputBy = currentState.user?.nama || "";
 
   if (!tanggal || !operator) {
     await showDialog({ title: "Data Belum Lengkap", message: "Tanggal produksi dan Nama Operator wajib diisi." });
@@ -911,7 +904,7 @@ async function handleSubmitForm() {
 
   const confirmed = await showDialog({
     title: "Konfirmasi Simpan Laporan",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift})?\n\n• Penginput: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length}\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} item`,
+    message: `Simpan laporan Divisi ${currentState.activeDivisi} - Mesin ${mesin} (${shift})?\n\n• Akun Penginput: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length}\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} item`,
     confirmText: "Ya, Simpan Sekarang",
     cancelText: "Periksa Lagi"
   });
