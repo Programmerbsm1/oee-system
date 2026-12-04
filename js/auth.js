@@ -39,39 +39,58 @@ function updateSidebarProfile(user) {
   }
 }
 
-async function handleLogin(pinValue) {
+async function handleLogin(pinValue, isRestore = false) {
   const pin = String(pinValue || "").trim();
   if (!pin) {
     loginError.textContent = "Silakan masukkan PIN terlebih dahulu.";
     loginError.classList.remove("hidden");
+    loginModal.classList.remove("hidden");
     return;
   }
 
   loginError.classList.add("hidden");
   try {
-    const authRes = await apiGet({ action: "auth", pin }, "Memverifikasi PIN akses...");
     sessionStorage.setItem("oee_pin", pin);
-    AppState.user = authRes.user;
 
-    updateSidebarProfile(authRes.user);
+    const savedDiv = sessionStorage.getItem("oee_active_div") || "";
+    const loadingLabel = isRestore
+      ? "Memulihkan sesi kerja..."
+      : "Memverifikasi PIN & memuat workspace...";
 
-    const isAllDiv = authRes.user.divisi === "ALL";
-    const defaultDiv = isAllDiv ? "BLACK" : authRes.user.divisi;
-    const loadingLabel = isAllDiv
-      ? "Memuat workspace Super Admin (Semua Divisi)..."
-      : `Memuat workspace Divisi ${defaultDiv}...`;
+    // 1x panggilan API: langsung validasi PIN + ambil data divisi
+    const res = await apiGet(
+      { action: "init", pin, divisi: savedDiv },
+      loadingLabel
+    );
 
-    await loadDivisionContext(defaultDiv, loadingLabel);
+    AppState.user = res.user;
+    AppState.initData = res.data;
+    AppState.activeDivisi = res.data.divisionInfo.kode;
+    sessionStorage.setItem("oee_active_div", AppState.activeDivisi);
+
+    updateSidebarProfile(res.user);
+    renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
+    initForm(AppState);
+    initDashboard(AppState);
 
     loginModal.classList.add("hidden");
     mainApp.classList.remove("hidden");
     setupRoleUI();
+
+    const savedTab = sessionStorage.getItem("oee_active_tab");
+    if (savedTab) {
+      const targetBtn = document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
+      if (targetBtn && !targetBtn.classList.contains("hidden")) {
+        targetBtn.click();
+      }
+    }
   } catch (err) {
     sessionStorage.removeItem("oee_pin");
+    sessionStorage.removeItem("oee_active_div");
     loginError.textContent = err.message;
     loginError.classList.remove("hidden");
-    loginModal.classList.remove("hidden");
     mainApp.classList.add("hidden");
+    loginModal.classList.remove("hidden");
   }
 }
 
@@ -80,6 +99,7 @@ export async function loadDivisionContext(divisiCode, customLoadingText) {
   const res = await apiGet({ action: "init", divisi: divisiCode }, message);
   AppState.initData = res.data;
   AppState.activeDivisi = res.data.divisionInfo.kode;
+  sessionStorage.setItem("oee_active_div", AppState.activeDivisi);
 
   renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
   initForm(AppState);
@@ -107,9 +127,9 @@ function setupRoleUI() {
   }
 }
 
-btnLogin.addEventListener("click", () => handleLogin(pinInput.value));
+btnLogin.addEventListener("click", () => handleLogin(pinInput.value, false));
 pinInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") handleLogin(pinInput.value);
+  if (e.key === "Enter") handleLogin(pinInput.value, false);
 });
 
 const togglePinBtn = document.getElementById("togglePinBtn");
@@ -135,6 +155,8 @@ divisionSelector.addEventListener("change", async (e) => {
 
 document.getElementById("btnLogout").addEventListener("click", () => {
   sessionStorage.removeItem("oee_pin");
+  sessionStorage.removeItem("oee_active_div");
+  sessionStorage.removeItem("oee_active_tab");
   pinInput.value = "";
   mainApp.classList.add("hidden");
   loginModal.classList.remove("hidden");
@@ -146,11 +168,15 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
     btn.classList.add("active");
     const targetId = btn.getAttribute("data-tab");
+    sessionStorage.setItem("oee_active_tab", targetId);
     document.getElementById(targetId).classList.remove("hidden");
   });
 });
 
+// Cek sesi saat halaman dibuka / di-refresh
 const savedPin = sessionStorage.getItem("oee_pin");
 if (savedPin) {
-  handleLogin(savedPin);
+  handleLogin(savedPin, true);
+} else {
+  loginModal.classList.remove("hidden");
 }
