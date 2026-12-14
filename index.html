@@ -9,6 +9,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    #pinInput.pin-masked {
+      -webkit-text-security: disc;
+      text-security: disc;
+    }
+  </style>
 </head>
 <body>
 
@@ -29,7 +35,22 @@
       <div class="form-group">
         <label for="pinInput">PIN Akses</label>
         <div class="pin-wrapper">
-          <input type="password" id="pinInput" inputmode="numeric" placeholder="••••••" autocomplete="new-password">
+          <input
+            type="text"
+            id="pinInput"
+            name="oee_pin_code"
+            class="pin-masked"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="••••••"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-form-type="other"
+          >
           <button type="button" id="togglePinBtn" class="pin-eye-btn" aria-label="Lihat atau sembunyikan PIN">
             <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -169,6 +190,33 @@
 
   </div>
 
+  <script>
+    // Mencegah Chrome mendeteksi kolom PIN sebagai password sambil menjaga fungsi tombol mata
+    (function () {
+      const pinEl = document.getElementById("pinInput");
+      if (!pinEl) return;
+
+      const observer = new MutationObserver(() => {
+        if (pinEl.getAttribute("type") === "password") {
+          pinEl.setAttribute("type", "text");
+          pinEl.classList.add("pin-masked");
+        } else if (pinEl.dataset.unmasked === "1") {
+          pinEl.classList.remove("pin-masked");
+        }
+      });
+
+      observer.observe(pinEl, { attributes: true, attributeFilter: ["type"] });
+
+      const toggleBtn = document.getElementById("togglePinBtn");
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", () => {
+          const isMasked = pinEl.classList.contains("pin-masked");
+          pinEl.classList.toggle("pin-masked", !isMasked);
+          pinEl.dataset.unmasked = isMasked ? "1" : "0";
+        }, true);
+      }
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script type="module" src="js/auth.js"></script>
 </body>
