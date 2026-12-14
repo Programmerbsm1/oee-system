@@ -1,118 +1,125 @@
 import { CONFIG } from "./config.js";
 
 function injectDialogStyles() {
-  if (document.getElementById("proDialogStyles")) return;
+  const existing = document.getElementById("proDialogStyles");
+  if (existing) existing.remove();
+
   const style = document.createElement("style");
   style.id = "proDialogStyles";
   style.textContent = `
     #dialogModal.overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.58);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9999;
+      position: fixed !important;
+      inset: 0 !important;
+      background: rgba(15, 23, 42, 0.65) !important;
+      backdrop-filter: blur(4px) !important;
+      -webkit-backdrop-filter: blur(4px) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 16px !important;
+      z-index: 9999 !important;
       animation: dlgFadeIn 0.16s ease-out;
     }
     #dialogModal.hidden {
       display: none !important;
     }
     #dialogModal .modal-box {
-      width: 100%;
-      max-width: 430px;
-      background: #FFFFFF;
-      border: 1px solid #E5E7EB;
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28), 0 4px 16px -4px rgba(15, 23, 42, 0.1);
+      width: 100% !important;
+      max-width: 440px !important;
+      background: #FFFFFF !important;
+      color: #0F172A !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 18px !important;
+      padding: 24px !important;
+      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.35), 0 4px 16px -4px rgba(15, 23, 42, 0.12) !important;
       animation: dlgPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
     #dialogModal .dialog-header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 14px;
+      display: flex !important;
+      align-items: center !important;
+      gap: 14px !important;
+      margin-bottom: 14px !important;
     }
     #dialogModal .dialog-icon-wrap {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      width: 44px !important;
+      height: 44px !important;
+      border-radius: 12px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
     }
     #dialogModal #dialogTitle {
-      margin: 0;
-      font-size: 1.06rem;
-      font-weight: 800;
-      color: #0F172A;
-      letter-spacing: -0.01em;
-      line-height: 1.3;
+      margin: 0 !important;
+      font-size: 1.12rem !important;
+      font-weight: 800 !important;
+      color: #0F172A !important;
+      opacity: 1 !important;
+      letter-spacing: -0.01em !important;
+      line-height: 1.3 !important;
     }
     #dialogModal #dialogMessage {
-      font-size: 0.9rem;
-      color: #475569;
-      line-height: 1.6;
-      white-space: pre-line;
-      margin-bottom: 22px;
-      padding-left: 2px;
+      font-size: 0.94rem !important;
+      font-weight: 500 !important;
+      color: #1E293B !important;
+      opacity: 1 !important;
+      line-height: 1.6 !important;
+      white-space: pre-line !important;
+      margin-bottom: 22px !important;
+      padding-left: 2px !important;
     }
     #dialogModal .dialog-actions,
     #dialogModal .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      border-top: 1px solid #F1F5F9;
-      padding-top: 16px;
+      display: flex !important;
+      justify-content: flex-end !important;
+      gap: 10px !important;
+      border-top: 1px solid #E2E8F0 !important;
+      padding-top: 16px !important;
     }
     #dialogModal button {
-      min-height: 40px;
-      padding: 0 18px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      min-height: 42px !important;
+      padding: 0 20px !important;
+      border-radius: 10px !important;
+      font-size: 0.9rem !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      opacity: 1 !important;
+      transition: all 0.15s ease !important;
     }
     #dialogModal .btn-dlg-cancel {
-      background: #F8FAFC;
-      color: #475569;
-      border: 1.5px solid #E2E8F0;
+      background: #F1F5F9 !important;
+      color: #334155 !important;
+      border: 1.5px solid #CBD5E1 !important;
     }
     #dialogModal .btn-dlg-cancel:hover {
-      background: #F1F5F9;
-      color: #0F172A;
+      background: #E2E8F0 !important;
+      color: #0F172A !important;
     }
     #dialogModal .btn-dlg-amber {
-      background: #F59E0B;
-      color: #111827;
-      border: none;
-      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+      background: #F59E0B !important;
+      color: #111827 !important;
+      border: none !important;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3) !important;
     }
     #dialogModal .btn-dlg-amber:hover {
-      background: #D97706;
+      background: #D97706 !important;
     }
     #dialogModal .btn-dlg-danger {
-      background: #DC2626;
-      color: #FFFFFF;
-      border: none;
-      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28);
+      background: #DC2626 !important;
+      color: #FFFFFF !important;
+      border: none !important;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28) !important;
     }
     #dialogModal .btn-dlg-danger:hover {
-      background: #B91C1C;
+      background: #B91C1C !important;
     }
     #dialogModal .btn-dlg-success {
-      background: #18191D;
-      color: #FFFFFF;
-      border: none;
+      background: #18191D !important;
+      color: #FFFFFF !important;
+      border: none !important;
     }
     #dialogModal .btn-dlg-success:hover {
-      background: #0F172A;
+      background: #0F172A !important;
     }
     @keyframes dlgFadeIn {
       from { opacity: 0; }
