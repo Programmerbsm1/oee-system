@@ -136,8 +136,11 @@ export function initForm(appState) {
     .join("");
 
   const lossDatalist = lossesDictionary
-    .map((l) => `<option value="${l.keterangan}">${l.kategori ? "[" + l.kategori + "]" : ""}</option>`)
-    .join("");
+  .map((l) => {
+    const ketLower = String(l.keterangan || "").toLowerCase();
+    return `<option value="${ketLower}">${l.kategori ? "[" + l.kategori + "]" : ""}</option>`;
+  })
+  .join("");
 
   container.innerHTML = `
     <style>
@@ -981,13 +984,22 @@ function appendLossTableRow(tbody) {
   });
 
   inpKet.addEventListener("input", () => {
-    const val = inpKet.value.trim().toUpperCase();
-    const found = currentState.initData.lossesDictionary.find((l) => l.keterangan.toUpperCase() === val);
-    if (found && found.kategori) {
-      inpTipe.value = found.kategori.toUpperCase();
-    }
-    recalculateAll();
-  });
+  const start = inpKet.selectionStart;
+  const end = inpKet.selectionEnd;
+  inpKet.value = inpKet.value.toLowerCase();
+  if (start !== null && end !== null) {
+    inpKet.setSelectionRange(start, end);
+  }
+
+  const valUpper = inpKet.value.trim().toUpperCase();
+  const found = currentState.initData.lossesDictionary.find(
+    (l) => l.keterangan.toUpperCase() === valUpper
+  );
+  if (found && found.kategori) {
+    inpTipe.value = found.kategori.toUpperCase();
+  }
+  recalculateAll();
+});
 
   inpTipe.addEventListener("change", recalculateAll);
 
@@ -1226,7 +1238,8 @@ async function handleSubmitForm() {
         const sStr = getTimeString(dariH, dariM);
         const eStr = getTimeString(sampaiH, sampaiM);
         const durasi = Number(tr.querySelector(".inp-menit-loss").value) || 0;
-        const ket = inpKet.value.trim();
+        const ket = inpKet.value.trim().toLowerCase();
+        inpKet.value = ket;
         const kategori = inpTipe.value;
 
         if (hasPartialTime(dariH, dariM) || hasPartialTime(sampaiH, sampaiM)) {
