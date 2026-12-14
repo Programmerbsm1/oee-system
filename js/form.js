@@ -1,6 +1,7 @@
 import { apiPost, showDialog } from "./api.js";
 
 let currentState = null;
+let hasUnsavedChanges = false;
 
 // Perhitungan Week dimulai dari hari Minggu - Sabtu
 function getSundayStartWeek(dateStr) {
@@ -14,18 +15,20 @@ function getSundayStartWeek(dateStr) {
   return Math.floor((daysSinceJan1 + jan1Day) / 7) + 1;
 }
 
-function isoToDisplayDate(isoStr) {
+// Konversi YYYY-MM-DD -> dd/mm/yy (contoh: 14/12/26)
+function isoToDisplayDate2(isoStr) {
   if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return "";
   const [y, m, d] = isoStr.split("-");
-  return `${d}/${m}/${y}`;
+  return `${d}/${m}/${y.slice(-2)}`;
 }
 
-function displayToIsoDate(dispStr) {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dispStr.trim());
+// Konversi dd/mm/yy -> YYYY-MM-DD
+function display2ToIsoDate(dispStr) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(dispStr.trim());
   if (!match) return "";
   const day = Number(match[1]);
   const month = Number(match[2]);
-  const year = Number(match[3]);
+  const year = 2000 + Number(match[3]);
   const dt = new Date(year, month - 1, day);
   if (
     dt.getFullYear() !== year ||
@@ -122,25 +125,50 @@ function setFieldError(inputEl, message) {
 
 export function initForm(appState) {
   currentState = appState;
+  hasUnsavedChanges = false;
+
+  if (!window.__oeeBeforeUnloadAttached) {
+    window.__oeeBeforeUnloadAttached = true;
+    window.addEventListener("beforeunload", (e) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+  }
+
   const container = document.getElementById("tabInput");
   if (!container) return;
 
   const { divisionInfo, lossesDictionary } = appState.initData;
   const todayISO = getLocalTodayISO();
-  const todayDisplay = isoToDisplayDate(todayISO);
+  const todayDisplay = isoToDisplayDate2(todayISO);
   const defaultWeek = getSundayStartWeek(todayISO);
   const defaultPola = getDefaultPolaShift(todayISO);
+
+  const isMultiArea = divisionInfo.kode === "SPC_ADD" || divisionInfo.nama.includes("&");
+  const areaFieldHtml = isMultiArea
+    ? `
+      <div class="saas-field">
+        <label for="inpAreaSpesifik">Area Produksi</label>
+        <select id="inpAreaSpesifik">
+          <option value="SPC">SPC</option>
+          <option value="Additive">Additive</option>
+        </select>
+      </div>
+    `
+    : "";
 
   const machineOptions = divisionInfo.mesin
     .map((m) => `<option value="${m}">${m}</option>`)
     .join("");
 
   const lossDatalist = lossesDictionary
-  .map((l) => {
-    const ketLower = String(l.keterangan || "").toLowerCase();
-    return `<option value="${ketLower}">${l.kategori ? "[" + l.kategori + "]" : ""}</option>`;
-  })
-  .join("");
+    .map((l) => {
+      const ketLower = String(l.keterangan || "").toLowerCase();
+      return `<option value="${ketLower}">${l.kategori ? "[" + l.kategori + "]" : ""}</option>`;
+    })
+    .join("");
 
   container.innerHTML = `
     <style>
@@ -331,6 +359,9 @@ export function initForm(appState) {
         border-radius: 8px;
         background: #FFFFFF;
       }
+      .loss-sheet-table input.inp-ket-kegiatan {
+        text-transform: lowercase;
+      }
       .loss-sheet-table input.inp-menit-loss {
         width: 100%;
         height: 38px;
@@ -362,7 +393,6 @@ export function initForm(appState) {
         padding-left: 16px;
         margin: 0;
       }
-      /* FLOATING BUTTON PANDUAN TIPE LOSS */
       .floating-guide-btn {
         position: fixed;
         right: 24px;
@@ -400,7 +430,7 @@ export function initForm(appState) {
 
     <datalist id="lossList">${lossDatalist}</datalist>
 
-    <!-- FLOATING BUTTON PANDUAN TIPE LOSS (SELALU MENGIKUTI SCROLL) -->
+    <!-- FLOATING BUTTON PANDUAN TIPE LOSS -->
     <button type="button" id="btnOpenGuide" class="floating-guide-btn" title="Buka Panduan Klasifikasi Tipe Loss">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.3">
         <circle cx="12" cy="12" r="10"></circle>
@@ -546,9 +576,9 @@ export function initForm(appState) {
       </div>
       <div class="saas-grid-3">
         <div class="saas-field">
-          <label for="inpTanggalDisplay">Tanggal Produksi (dd/mm/yyyy)</label>
+          <label for="inpTanggalDisplay">Tanggal Produksi (dd/mm/yy)</label>
           <div class="date-dmy-wrap">
-            <input type="text" id="inpTanggalDisplay" value="${todayDisplay}" placeholder="dd/mm/yyyy" maxlength="10">
+            <input type="text" id="inpTanggalDisplay" value="${todayDisplay}" placeholder="dd/mm/yy" maxlength="8">
             <input type="date" id="inpTanggalISO" class="hidden-native-date" value="${todayISO}" tabindex="-1">
             <button type="button" id="btnPickDate" class="btn-calendar-trigger" title="Pilih dari kalender">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -572,6 +602,7 @@ export function initForm(appState) {
             <option value="300" ${defaultPola === "300" ? "selected" : ""}>3 Shift Sabtu (300 Menit)</option>
           </select>
         </div>
+        ${areaFieldHtml}
         <div class="saas-field">
           <label for="inpMesin">Mesin</label>
           <select id="inpMesin">${machineOptions}</select>
@@ -614,6 +645,10 @@ export function initForm(appState) {
     </button>
   `;
 
+  container.addEventListener("input", () => {
+    hasUnsavedChanges = true;
+  });
+
   const guideModal = document.getElementById("guideLossModal");
   document.getElementById("btnOpenGuide").addEventListener("click", () => guideModal.classList.remove("hidden"));
   document.getElementById("btnCloseGuide").addEventListener("click", () => guideModal.classList.add("hidden"));
@@ -630,7 +665,7 @@ export function initForm(appState) {
     inpOperator.setSelectionRange(start, end);
   });
 
-  // Sinkronisasi Tanggal dd/mm/yyyy <-> ISO Date Picker & Week Minggu-Sabtu
+  // Sinkronisasi Tanggal dd/mm/yy <-> ISO Date Picker & Week Minggu-Sabtu
   const inpTanggalDisplay = document.getElementById("inpTanggalDisplay");
   const inpTanggalISO = document.getElementById("inpTanggalISO");
   const btnPickDate = document.getElementById("btnPickDate");
@@ -640,7 +675,7 @@ export function initForm(appState) {
   const applyIsoDate = (isoVal) => {
     if (!isoVal) return;
     inpTanggalISO.value = isoVal;
-    inpTanggalDisplay.value = isoToDisplayDate(isoVal);
+    inpTanggalDisplay.value = isoToDisplayDate2(isoVal);
     setFieldError(inpTanggalDisplay, "");
     inpWeek.value = getSundayStartWeek(isoVal);
     if (inpPolaShift.value !== "540") {
@@ -662,7 +697,7 @@ export function initForm(appState) {
   });
 
   inpTanggalDisplay.addEventListener("input", () => {
-    let digits = inpTanggalDisplay.value.replace(/\D/g, "").slice(0, 8);
+    let digits = inpTanggalDisplay.value.replace(/\D/g, "").slice(0, 6);
     if (digits.length > 4) {
       inpTanggalDisplay.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
     } else if (digits.length > 2) {
@@ -671,7 +706,7 @@ export function initForm(appState) {
       inpTanggalDisplay.value = digits;
     }
 
-    const iso = displayToIsoDate(inpTanggalDisplay.value);
+    const iso = display2ToIsoDate(inpTanggalDisplay.value);
     if (iso) {
       inpTanggalISO.value = iso;
       setFieldError(inpTanggalDisplay, "");
@@ -684,10 +719,10 @@ export function initForm(appState) {
   });
 
   inpTanggalDisplay.addEventListener("blur", () => {
-    const iso = displayToIsoDate(inpTanggalDisplay.value);
+    const iso = display2ToIsoDate(inpTanggalDisplay.value);
     if (!iso) {
       inpTanggalISO.value = "";
-      setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yyyy (contoh: 14/12/2026).");
+      setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yy (contoh: 14/12/26).");
     } else {
       setFieldError(inpTanggalDisplay, "");
     }
@@ -919,7 +954,7 @@ function appendLossTableRow(tbody) {
       </div>
     </td>
     <td><input type="number" class="inp-menit-loss locked-field" value="0" readonly tabindex="-1"></td>
-    <td><input type="text" list="lossList" class="inp-ket-kegiatan" placeholder="Pilih atau ketik aktivitas"></td>
+    <td><input type="text" list="lossList" class="inp-ket-kegiatan" placeholder="pilih atau ketik aktivitas"></td>
     <td>
       <select class="inp-tipe-loss">
         <option value="">Pilih tipe...</option>
@@ -983,23 +1018,24 @@ function appendLossTableRow(tbody) {
     recalculateAll();
   });
 
+  // Auto lowercase saat mengetik atau memilih dari rekomendasi
   inpKet.addEventListener("input", () => {
-  const start = inpKet.selectionStart;
-  const end = inpKet.selectionEnd;
-  inpKet.value = inpKet.value.toLowerCase();
-  if (start !== null && end !== null) {
-    inpKet.setSelectionRange(start, end);
-  }
+    const start = inpKet.selectionStart;
+    const end = inpKet.selectionEnd;
+    inpKet.value = inpKet.value.toLowerCase();
+    if (start !== null && end !== null) {
+      inpKet.setSelectionRange(start, end);
+    }
 
-  const valUpper = inpKet.value.trim().toUpperCase();
-  const found = currentState.initData.lossesDictionary.find(
-    (l) => l.keterangan.toUpperCase() === valUpper
-  );
-  if (found && found.kategori) {
-    inpTipe.value = found.kategori.toUpperCase();
-  }
-  recalculateAll();
-});
+    const valUpper = inpKet.value.trim().toUpperCase();
+    const found = currentState.initData.lossesDictionary.find(
+      (l) => l.keterangan.toUpperCase() === valUpper
+    );
+    if (found && found.kategori) {
+      inpTipe.value = found.kategori.toUpperCase();
+    }
+    recalculateAll();
+  });
 
   inpTipe.addEventListener("change", recalculateAll);
 
@@ -1091,8 +1127,9 @@ function recalculateAll() {
 async function handleSubmitForm() {
   const inpTanggalDisplay = document.getElementById("inpTanggalDisplay");
   const tanggalDisplay = inpTanggalDisplay.value.trim();
-  const tanggal = displayToIsoDate(tanggalDisplay);
+  const tanggal = display2ToIsoDate(tanggalDisplay);
   const week = document.getElementById("inpWeek").value;
+  const areaSelected = document.getElementById("inpAreaSpesifik")?.value || currentState.initData.divisionInfo.nama;
   const mesin = document.getElementById("inpMesin").value;
   const shift = document.getElementById("inpShift").value;
   const inpOperatorEl = document.getElementById("inpOperator");
@@ -1101,10 +1138,10 @@ async function handleSubmitForm() {
   const inputBy = currentState.user?.nama || "";
 
   if (!tanggal) {
-    setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yyyy (contoh: 14/12/2026).");
+    setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yy (contoh: 14/12/26).");
     await showDialog({
       title: "Tanggal Produksi Tidak Valid",
-      message: "Harap isi Tanggal Produksi dengan format dd/mm/yyyy (contoh: 14/12/2026)."
+      message: "Harap isi Tanggal Produksi dengan format dd/mm/yy (contoh: 14/12/26)."
     });
     return;
   }
@@ -1331,7 +1368,7 @@ async function handleSubmitForm() {
 
   const confirmed = await showDialog({
     title: "Konfirmasi Simpan Laporan",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} — Mesin ${mesin} (${shift})?\n\n• Tanggal: ${tanggalDisplay} (Week ${week})\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Log Aktivitas: ${losses.length} entri`,
+    message: `Simpan laporan Area ${areaSelected} — Mesin ${mesin} (${shift})?\n\n• Tanggal: ${tanggalDisplay} (Week ${week})\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Log Aktivitas: ${losses.length} entri`,
     confirmText: "Simpan Laporan",
     cancelText: "Periksa Kembali"
   });
@@ -1342,7 +1379,7 @@ async function handleSubmitForm() {
     const payload = {
       action: "submit_production",
       divisi: currentState.activeDivisi,
-      area: currentState.initData.divisionInfo.nama,
+      area: areaSelected,
       tanggal,
       week,
       mesin,
@@ -1355,6 +1392,7 @@ async function handleSubmitForm() {
     };
 
     const res = await apiPost(payload, "Menyimpan laporan produksi...");
+    hasUnsavedChanges = false;
     await showDialog({
       title: "Laporan Tersimpan",
       message: res.message,
