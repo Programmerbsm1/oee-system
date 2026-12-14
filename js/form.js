@@ -2,12 +2,47 @@ import { apiPost, showDialog } from "./api.js";
 
 let currentState = null;
 
-function getISOWeek(dateStr) {
+// Perhitungan Week dimulai dari hari Minggu - Sabtu
+function getSundayStartWeek(dateStr) {
   if (!dateStr) return "";
-  const d = new Date(dateStr + "T00:00:00");
-  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return "";
+  const target = new Date(y, m - 1, d);
+  const jan1 = new Date(y, 0, 1);
+  const jan1Day = jan1.getDay(); // 0 = Minggu, 6 = Sabtu
+  const daysSinceJan1 = Math.round((target - jan1) / 86400000);
+  return Math.floor((daysSinceJan1 + jan1Day) / 7) + 1;
+}
+
+function isoToDisplayDate(isoStr) {
+  if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return "";
+  const [y, m, d] = isoStr.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function displayToIsoDate(dispStr) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dispStr.trim());
+  if (!match) return "";
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const dt = new Date(year, month - 1, day);
+  if (
+    dt.getFullYear() !== year ||
+    dt.getMonth() !== month - 1 ||
+    dt.getDate() !== day
+  ) {
+    return "";
+  }
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function getLocalTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function getDefaultPolaShift(dateStr) {
@@ -91,9 +126,10 @@ export function initForm(appState) {
   if (!container) return;
 
   const { divisionInfo, lossesDictionary } = appState.initData;
-  const today = new Date().toISOString().split("T")[0];
-  const defaultWeek = getISOWeek(today);
-  const defaultPola = getDefaultPolaShift(today);
+  const todayISO = getLocalTodayISO();
+  const todayDisplay = isoToDisplayDate(todayISO);
+  const defaultWeek = getSundayStartWeek(todayISO);
+  const defaultPola = getDefaultPolaShift(todayISO);
 
   const machineOptions = divisionInfo.mesin
     .map((m) => `<option value="${m}">${m}</option>`)
@@ -143,6 +179,41 @@ export function initForm(appState) {
         outline: none;
         border-color: #F59E0B;
         box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+      }
+      .date-dmy-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .date-dmy-wrap input[type="text"] {
+        padding-right: 42px;
+      }
+      .btn-calendar-trigger {
+        position: absolute;
+        right: 6px;
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: #F3F4F6;
+        border-radius: 8px;
+        color: #374151;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .btn-calendar-trigger:hover {
+        background: #FEF3C7;
+        color: #B45309;
+      }
+      .hidden-native-date {
+        position: absolute;
+        right: 6px;
+        width: 32px !important;
+        height: 32px !important;
+        opacity: 0;
+        pointer-events: none;
       }
       .input-invalid {
         border-color: #EF4444 !important;
@@ -288,9 +359,53 @@ export function initForm(appState) {
         padding-left: 16px;
         margin: 0;
       }
+      /* FLOATING BUTTON PANDUAN TIPE LOSS */
+      .floating-guide-btn {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 900;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        background: #18191D;
+        color: #FFFFFF;
+        border: 1.5px solid #374151;
+        border-radius: 999px;
+        padding: 12px 20px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35), 0 4px 10px -2px rgba(0, 0, 0, 0.2);
+        transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      }
+      .floating-guide-btn:hover {
+        background: #111827;
+        border-color: #F59E0B;
+        transform: translateY(-2px);
+        box-shadow: 0 14px 28px -5px rgba(0, 0, 0, 0.42);
+      }
+      @media (max-width: 640px) {
+        .floating-guide-btn {
+          right: 16px;
+          bottom: 16px;
+          padding: 10px 16px;
+          font-size: 0.82rem;
+        }
+      }
     </style>
 
     <datalist id="lossList">${lossDatalist}</datalist>
+
+    <!-- FLOATING BUTTON PANDUAN TIPE LOSS (SELALU MENGIKUTI SCROLL) -->
+    <button type="button" id="btnOpenGuide" class="floating-guide-btn" title="Buka Panduan Klasifikasi Tipe Loss">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.3">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span>Panduan Tipe Loss</span>
+    </button>
 
     <!-- MODAL POPUP PANDUAN TIPE LOSS -->
     <div id="guideLossModal" class="overlay hidden">
@@ -395,14 +510,6 @@ export function initForm(appState) {
         <h1 class="page-title">Laporan Produksi — Divisi ${divisionInfo.nama}</h1>
         <p class="page-subtitle">Pencatatan output mesin dan log aktivitas operasional harian secara real-time.</p>
       </div>
-      <button type="button" id="btnOpenGuide" class="btn btn-dark">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-          <line x1="12" y1="17" x2="12.01" y2="17"></line>
-        </svg>
-        <span>Panduan Tipe Loss</span>
-      </button>
     </div>
 
     <!-- 4 KARTU KPI RINGKASAN WAKTU SHIFT -->
@@ -436,11 +543,22 @@ export function initForm(appState) {
       </div>
       <div class="saas-grid-3">
         <div class="saas-field">
-          <label for="inpTanggal">Tanggal Produksi</label>
-          <input type="date" id="inpTanggal" value="${today}">
+          <label for="inpTanggalDisplay">Tanggal Produksi (dd/mm/yyyy)</label>
+          <div class="date-dmy-wrap">
+            <input type="text" id="inpTanggalDisplay" value="${todayDisplay}" placeholder="dd/mm/yyyy" maxlength="10">
+            <input type="date" id="inpTanggalISO" class="hidden-native-date" value="${todayISO}" tabindex="-1">
+            <button type="button" id="btnPickDate" class="btn-calendar-trigger" title="Pilih dari kalender">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </button>
+          </div>
         </div>
         <div class="saas-field">
-          <label for="inpWeek">Week</label>
+          <label for="inpWeek">Week (Minggu–Sabtu)</label>
           <input type="number" id="inpWeek" class="locked-field" value="${defaultWeek}" readonly tabindex="-1">
         </div>
         <div class="saas-field">
@@ -488,7 +606,7 @@ export function initForm(appState) {
     </div>
 
     <!-- TOMBOL SIMPAN UTAMA -->
-    <button type="button" id="btnSubmitForm" class="btn btn-amber btn-block" style="min-height:52px; font-size:1rem;">
+    <button type="button" id="btnSubmitForm" class="btn btn-amber btn-block" style="min-height:52px; font-size:1rem; margin-bottom:56px;">
       Simpan Laporan Produksi
     </button>
   `;
@@ -509,16 +627,67 @@ export function initForm(appState) {
     inpOperator.setSelectionRange(start, end);
   });
 
-  const inpTanggal = document.getElementById("inpTanggal");
+  // Sinkronisasi Tanggal dd/mm/yyyy <-> ISO Date Picker & Week Minggu-Sabtu
+  const inpTanggalDisplay = document.getElementById("inpTanggalDisplay");
+  const inpTanggalISO = document.getElementById("inpTanggalISO");
+  const btnPickDate = document.getElementById("btnPickDate");
   const inpWeek = document.getElementById("inpWeek");
   const inpPolaShift = document.getElementById("inpPolaShift");
 
-  inpTanggal.addEventListener("change", () => {
-    inpWeek.value = getISOWeek(inpTanggal.value);
+  const applyIsoDate = (isoVal) => {
+    if (!isoVal) return;
+    inpTanggalISO.value = isoVal;
+    inpTanggalDisplay.value = isoToDisplayDate(isoVal);
+    setFieldError(inpTanggalDisplay, "");
+    inpWeek.value = getSundayStartWeek(isoVal);
     if (inpPolaShift.value !== "540") {
-      inpPolaShift.value = getDefaultPolaShift(inpTanggal.value);
+      inpPolaShift.value = getDefaultPolaShift(isoVal);
     }
     recalculateAll();
+  };
+
+  btnPickDate.addEventListener("click", () => {
+    if (typeof inpTanggalISO.showPicker === "function") {
+      inpTanggalISO.showPicker();
+    } else {
+      inpTanggalISO.click();
+    }
+  });
+
+  inpTanggalISO.addEventListener("change", () => {
+    if (inpTanggalISO.value) applyIsoDate(inpTanggalISO.value);
+  });
+
+  inpTanggalDisplay.addEventListener("input", () => {
+    let digits = inpTanggalDisplay.value.replace(/\D/g, "").slice(0, 8);
+    if (digits.length > 4) {
+      inpTanggalDisplay.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+      inpTanggalDisplay.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    } else {
+      inpTanggalDisplay.value = digits;
+    }
+
+    const iso = displayToIsoDate(inpTanggalDisplay.value);
+    if (iso) {
+      inpTanggalISO.value = iso;
+      setFieldError(inpTanggalDisplay, "");
+      inpWeek.value = getSundayStartWeek(iso);
+      if (inpPolaShift.value !== "540") {
+        inpPolaShift.value = getDefaultPolaShift(iso);
+      }
+      recalculateAll();
+    }
+  });
+
+  inpTanggalDisplay.addEventListener("blur", () => {
+    const iso = displayToIsoDate(inpTanggalDisplay.value);
+    if (!iso) {
+      inpTanggalISO.value = "";
+      setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yyyy (contoh: 14/12/2026).");
+    } else {
+      setFieldError(inpTanggalDisplay, "");
+    }
   });
 
   inpPolaShift.addEventListener("change", recalculateAll);
@@ -554,7 +723,6 @@ function attachStrictValidation(prodRow) {
   const inpRpm = prodRow.querySelector(".inp-rpm");
   const inpFeeding = prodRow.querySelector(".inp-feeding");
 
-  // 1. Kode Item Produk: Huruf besar, nyambung tanpa spasi, tanpa "-" atau "_"
   const validateItemField = () => {
     const start = inpProduk.selectionStart;
     const end = inpProduk.selectionEnd;
@@ -575,7 +743,6 @@ function attachStrictValidation(prodRow) {
   inpProduk.addEventListener("input", validateItemField);
   inpProduk.addEventListener("blur", validateItemField);
 
-  // 2. Speed, Output, Residu: Wajib angka & desimal memakai titik (.)
   const decimalFields = [
     { el: inpSpeed, label: "Speed" },
     { el: inpOutput, label: "Output" },
@@ -599,7 +766,6 @@ function attachStrictValidation(prodRow) {
     el.addEventListener("blur", validateDec);
   });
 
-  // 3. RPM & Feeding: Wajib angka
   const numericFields = [
     { el: inpRpm, label: "RPM Extruder" },
     { el: inpFeeding, label: "Feeding" }
@@ -911,7 +1077,9 @@ function recalculateAll() {
 }
 
 async function handleSubmitForm() {
-  const tanggal = document.getElementById("inpTanggal").value;
+  const inpTanggalDisplay = document.getElementById("inpTanggalDisplay");
+  const tanggalDisplay = inpTanggalDisplay.value.trim();
+  const tanggal = displayToIsoDate(tanggalDisplay);
   const week = document.getElementById("inpWeek").value;
   const mesin = document.getElementById("inpMesin").value;
   const shift = document.getElementById("inpShift").value;
@@ -920,10 +1088,19 @@ async function handleSubmitForm() {
   inpOperatorEl.value = operator;
   const inputBy = currentState.user?.nama || "";
 
-  if (!tanggal || !operator) {
+  if (!tanggal) {
+    setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yyyy (contoh: 14/12/2026).");
+    await showDialog({
+      title: "Tanggal Produksi Tidak Valid",
+      message: "Harap isi Tanggal Produksi dengan format dd/mm/yyyy (contoh: 14/12/2026)."
+    });
+    return;
+  }
+
+  if (!operator) {
     await showDialog({
       title: "Identitas Produksi Belum Lengkap",
-      message: "Harap isi Tanggal Produksi dan Nama Operator terlebih dahulu."
+      message: "Harap isi Nama Operator terlebih dahulu."
     });
     return;
   }
@@ -1138,7 +1315,7 @@ async function handleSubmitForm() {
 
   const confirmed = await showDialog({
     title: "Konfirmasi Simpan Laporan",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} — Mesin ${mesin} (${shift})?\n\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} entri`,
+    message: `Simpan laporan Divisi ${currentState.activeDivisi} — Mesin ${mesin} (${shift})?\n\n• Tanggal: ${tanggalDisplay} (Week ${week})\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} entri`,
     confirmText: "Simpan Laporan",
     cancelText: "Periksa Kembali"
   });
