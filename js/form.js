@@ -734,6 +734,28 @@ export function initForm(appState) {
 
   addProductAndLossBlock();
   recalculateAll();
+
+  // Sinkronisasi otomatis Area Produksi <-> Mesin untuk SPC_ADD
+  const inpAreaSpesifik = document.getElementById("inpAreaSpesifik");
+  const inpMesin = document.getElementById("inpMesin");
+
+  if (inpAreaSpesifik && inpMesin) {
+    const areaMachineMap = {
+      SPC: ["SHJ30D5"],
+      Additive: ["TE65"]
+    };
+
+    const syncMesinByArea = () => {
+      const selectedArea = inpAreaSpesifik.value;
+      const allowedMachines = areaMachineMap[selectedArea] || divisionInfo.mesin;
+      inpMesin.innerHTML = allowedMachines
+        .map((m) => `<option value="${m}">${m}</option>`)
+        .join("");
+    };
+
+    inpAreaSpesifik.addEventListener("change", syncMesinByArea);
+    syncMesinByArea(); // Jalankan langsung saat form pertama kali dibuka (default SPC -> SHJ30D5)
+  }
 }
 
 function syncProductIndices() {
