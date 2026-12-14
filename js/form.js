@@ -1291,11 +1291,14 @@ async function handleSubmitForm() {
           }
         }
 
-        if (kategori && kategori !== "RUN" && durasi > 0) {
+        if (kategori && durasi > 0) {
           losses.push({
-            keterangan: `[${rawProduk}] ${ket} (${sStr}-${eStr})`.trim(),
-            kategori,
-            durasi
+            produk: rawProduk,
+            dari: sStr,
+            sampai: eStr,
+            durasi,
+            keterangan: ket,
+            kategori
           });
         }
       }
@@ -1315,7 +1318,7 @@ async function handleSubmitForm() {
 
   const confirmed = await showDialog({
     title: "Konfirmasi Simpan Laporan",
-    message: `Simpan laporan Divisi ${currentState.activeDivisi} — Mesin ${mesin} (${shift})?\n\n• Tanggal: ${tanggalDisplay} (Week ${week})\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Catatan Losses: ${losses.length} entri`,
+    message: `Simpan laporan Divisi ${currentState.activeDivisi} — Mesin ${mesin} (${shift})?\n\n• Tanggal: ${tanggalDisplay} (Week ${week})\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Log Aktivitas: ${losses.length} entri`,
     confirmText: "Simpan Laporan",
     cancelText: "Periksa Kembali"
   });
@@ -1339,7 +1342,11 @@ async function handleSubmitForm() {
     };
 
     const res = await apiPost(payload, "Menyimpan laporan produksi...");
-    await showDialog({ title: "Laporan Tersimpan", message: res.message });
+    await showDialog({
+      title: "Laporan Tersimpan",
+      message: res.message,
+      type: "success"
+    });
     initForm(currentState);
   } catch (err) {
     await showDialog({ title: "Gagal Menyimpan", message: err.message });
