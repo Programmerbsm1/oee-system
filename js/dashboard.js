@@ -737,16 +737,39 @@ export async function initDashboard(appState) {
   });
 
   document.getElementById("dbDivisionDropdown")?.addEventListener("change", async (e) => {
-    const val = e.target.value;
+    const dd = e.target;
+    const val = dd.value;
     const [divCode, areaPart] = val.split("::");
+    const nextAreaScope = areaPart || "ALL";
+    const isSameDivisionSheet = rawPayload && rawPayload.divisionCode === divCode;
+
     currentAppState.activeDivisi = divCode;
-    selectedAreaScope = areaPart || "ALL";
+    selectedAreaScope = nextAreaScope;
     selectedLossCategory = null;
 
     const topSelector = document.getElementById("divisionSelector");
     if (topSelector) topSelector.value = divCode;
 
-    await loadDashboardPayloadWithProgress();
+    // Tutup fokus dropdown native sebelum merender ulang agar tidak glitch visual
+    dd.blur();
+
+    // Jika pindah antara SPC <-> Additive (spreadsheet sama), langsung filter instan di browser tanpa reload server!
+    if (isSameDivisionSheet) {
+      populateAllChartFilters();
+      renderDivisionKpiSection();
+      renderDailyChartOnly();
+      renderWeeklyChartOnly();
+      renderMonthlyChartOnly();
+      renderLossesSectionOnly();
+      return;
+    }
+
+    dd.disabled = true;
+    try {
+      await loadDashboardPayloadWithProgress();
+    } finally {
+      dd.disabled = false;
+    }
   });
 
   ["fltDailyBulan", "fltDailyWeek", "fltDailyMesin", "fltDailyShift"].forEach((id) => {
@@ -915,12 +938,23 @@ function populateDivisionDropdown() {
     ? `${rawPayload.divisionCode}::${selectedAreaScope}`
     : rawPayload.divisionCode;
 
-  dd.innerHTML = rawPayload.allDivisionCards.map((c) => {
-    const optVal = c.area !== "ALL" ? `${c.kode}::${c.area}` : c.kode;
-    return `<option value="${optVal}">${c.nama}</option>`;
-  }).join("");
+  const newValues = rawPayload.allDivisionCards.map((c) =>
+    c.area !== "ALL" ? `${c.kode}::${c.area}` : c.kode
+  );
+  const existingValues = [...dd.options].map((o) => o.value);
 
-  if ([...dd.options].some((o) => o.value === currentVal)) {
+  const isSameOptions =
+    newValues.length === existingValues.length &&
+    newValues.every((v, idx) => v === existingValues[idx]);
+
+  if (!isSameOptions) {
+    dd.innerHTML = rawPayload.allDivisionCards.map((c) => {
+      const optVal = c.area !== "ALL" ? `${c.kode}::${c.area}` : c.kode;
+      return `<option value="${optVal}">${c.nama}</option>`;
+    }).join("");
+  }
+
+  if (dd.value !== currentVal && newValues.includes(currentVal)) {
     dd.value = currentVal;
   }
 }
