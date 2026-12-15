@@ -175,6 +175,9 @@ export async function initDashboard(appState) {
 
   const container = document.getElementById("tabDashboard");
   if (!container) return;
+
+  const isSuperAdmin = appState.user?.role === "SUPER_ADMIN";
+
   container.innerHTML = `
     <style>
       @keyframes dbStripeMove {
