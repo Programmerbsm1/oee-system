@@ -27,7 +27,6 @@ const BULAN_URUTAN = [
   "JUL", "AGU", "SEP", "OKT", "NOV", "DES"
 ];
 
-// Plugin menampilkan angka pada SETIAP titik garis & SETIAP batang grafik
 const dataLabelsPlugin = {
   id: "dataLabelsPlugin",
   afterDatasetsDraw(chart) {
@@ -148,10 +147,6 @@ export async function initDashboard(appState) {
 
   container.innerHTML = `
     <style>
-      @keyframes dbShimmer {
-        0% { background-position: -600px 0; }
-        100% { background-position: 600px 0; }
-      }
       @keyframes dbStripeMove {
         0% { background-position: 0 0; }
         100% { background-position: 28px 0; }
@@ -190,7 +185,6 @@ export async function initDashboard(appState) {
         border-color: #F59E0B;
         color: #FBBF24;
         transform: translateY(-1px);
-        box-shadow: 0 6px 16px rgba(24, 25, 29, 0.2);
       }
       .btn-sync-pro:disabled {
         opacity: 0.78;
@@ -204,51 +198,63 @@ export async function initDashboard(appState) {
         animation: dbSpin 0.85s linear infinite;
       }
 
-      /* BANNER PROGRESS TELEMETRY NON-BLOCKING */
-      .db-telemetry-bar {
-        background: #18191D;
-        color: #FFFFFF;
-        border-radius: 14px;
-        padding: 14px 18px;
-        margin-bottom: 18px;
-        border: 1px solid #2E3038;
-        box-shadow: 0 8px 24px rgba(24, 25, 29, 0.12);
-        transition: opacity 0.25s ease;
+      /* MODAL LOADING TENGAH LAYAR DENGAN BACKDROP BLUR */
+      .db-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: rgba(15, 17, 21, 0.48);
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
       }
-      .db-telemetry-bar.hidden {
+      .db-modal-backdrop.hidden {
         display: none !important;
       }
-      .db-telemetry-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 10px;
-        flex-wrap: wrap;
+      .db-loader-dialog {
+        width: 100%;
+        max-width: 440px;
+        background: #18191D;
+        color: #FFFFFF;
+        border-radius: 16px;
+        padding: 22px 24px;
+        border: 1.5px solid #2E3038;
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
       }
-      .db-telemetry-status {
+      .db-loader-header {
         display: flex;
         align-items: center;
-        gap: 10px;
-        font-size: 0.84rem;
-        font-weight: 600;
-        color: #F3F4F6;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .db-loader-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        color: #FBBF24;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        padding: 4px 10px;
+        border-radius: 6px;
       }
       .db-live-dot {
-        width: 9px;
-        height: 9px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: #F59E0B;
-        animation: dbPulseDot 1.1s infinite ease-in-out;
-        flex-shrink: 0;
-      }
-      .db-telemetry-meta {
-        display: flex;
-        align-items: center;
-        gap: 10px;
+        background: #FBBF24;
+        animation: dbPulseDot 1s infinite ease-in-out;
       }
       .db-elapsed-pill {
-        font-size: 0.75rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.76rem;
         font-weight: 700;
         color: #9CA3AF;
         background: #25272E;
@@ -256,17 +262,29 @@ export async function initDashboard(appState) {
         border-radius: 6px;
         font-variant-numeric: tabular-nums;
       }
-      .db-telemetry-pct {
+      .db-loader-main {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .db-loader-stage {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #F3F4F6;
+      }
+      .db-loader-pct {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         color: #FBBF24;
-        font-size: 0.98rem;
+        font-size: 1.2rem;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
-        min-width: 44px;
-        text-align: right;
       }
       .db-progress-track {
         width: 100%;
-        height: 7px;
+        height: 8px;
         background: #27272A;
         border-radius: 999px;
         overflow: hidden;
@@ -277,33 +295,18 @@ export async function initDashboard(appState) {
         background-color: #F59E0B;
         background-image: linear-gradient(
           45deg,
-          rgba(255, 255, 255, 0.22) 25%,
+          rgba(255, 255, 255, 0.24) 25%,
           transparent 25%,
           transparent 50%,
-          rgba(255, 255, 255, 0.22) 50%,
-          rgba(255, 255, 255, 0.22) 75%,
+          rgba(255, 255, 255, 0.24) 50%,
+          rgba(255, 255, 255, 0.24) 75%,
           transparent 75%,
           transparent
         );
         background-size: 28px 28px;
-        animation: dbStripeMove 0.75s linear infinite;
+        animation: dbStripeMove 0.7s linear infinite;
         border-radius: 999px;
         transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      /* SKELETON SHIMMER UNTUK KARTU SAAT LOADING */
-      .skeleton-box {
-        background: #E5E7EB;
-        background-image: linear-gradient(90deg, #E5E7EB 0px, #F3F4F6 80px, #E5E7EB 160px);
-        background-size: 600px 100%;
-        animation: dbShimmer 1.3s infinite linear;
-        border-radius: 8px;
-      }
-      .skeleton-dark {
-        background: #23252C;
-        background-image: linear-gradient(90deg, #23252C 0px, #2E313A 80px, #23252C 160px);
-        background-size: 600px 100%;
-        animation: dbShimmer 1.3s infinite linear;
       }
 
       .db-section-box {
@@ -329,7 +332,7 @@ export async function initDashboard(appState) {
         gap: 12px;
       }
       .db-all-div-card {
-        grid-column: span 3; /* Default 4 kartu per baris */
+        grid-column: span 3;
         background: #18191D;
         border: 1.5px solid #27272A;
         border-radius: 13px;
@@ -344,14 +347,13 @@ export async function initDashboard(appState) {
         transform: translateY(-2px);
         border-color: #F59E0B;
       }
-      /* Jika total tepat 7 kartu: 4 di baris pertama, 3 kartu terakhir melebar penuh (span 4) */
       .db-all-div-grid.is-seven .db-all-div-card:nth-child(n+5) {
         grid-column: span 4;
       }
       @media (max-width: 1024px) {
         .db-all-div-card,
         .db-all-div-grid.is-seven .db-all-div-card:nth-child(n+5) {
-          grid-column: span 4; /* 3 per baris di tablet */
+          grid-column: span 4;
         }
         .db-all-div-grid.is-seven .db-all-div-card:last-child {
           grid-column: span 12;
@@ -361,7 +363,7 @@ export async function initDashboard(appState) {
         .db-all-div-card,
         .db-all-div-grid.is-seven .db-all-div-card:nth-child(n+5),
         .db-all-div-grid.is-seven .db-all-div-card:last-child {
-          grid-column: span 6; /* 2 per baris di HP */
+          grid-column: span 6;
         }
         .db-all-div-grid.is-seven .db-all-div-card:last-child {
           grid-column: span 12;
@@ -531,20 +533,23 @@ export async function initDashboard(appState) {
       </button>
     </div>
 
-    <!-- NON-BLOCKING LIVE PROGRESS TELEMETRY BAR -->
-    <div id="dbProgressBox" class="db-telemetry-bar hidden">
-      <div class="db-telemetry-top">
-        <div class="db-telemetry-status">
-          <span class="db-live-dot"></span>
-          <span id="dbProgressLabel">Menyiapkan data analitik...</span>
-        </div>
-        <div class="db-telemetry-meta">
+    <!-- MODAL LOADING TENGAH LAYAR (BACKDROP BLUR + TELEMETRY PRO) -->
+    <div id="dbProgressBox" class="db-modal-backdrop hidden">
+      <div class="db-loader-dialog">
+        <div class="db-loader-header">
+          <span class="db-loader-badge">
+            <span class="db-live-dot"></span>
+            OEE DATA PIPELINE
+          </span>
           <span id="dbElapsedTimer" class="db-elapsed-pill">0.0s</span>
-          <span id="dbProgressPct" class="db-telemetry-pct">0%</span>
         </div>
-      </div>
-      <div class="db-progress-track">
-        <div id="dbProgressFill" class="db-progress-fill"></div>
+        <div class="db-loader-main">
+          <span id="dbProgressLabel" class="db-loader-stage">Initializing API handshake...</span>
+          <span id="dbProgressPct" class="db-loader-pct">0%</span>
+        </div>
+        <div class="db-progress-track">
+          <div id="dbProgressFill" class="db-progress-fill"></div>
+        </div>
       </div>
     </div>
 
@@ -562,7 +567,7 @@ export async function initDashboard(appState) {
       </div>
     ` : ""}
 
-    <!-- BAGIAN 2: DETAIL DIVISI (DROPDOWN DIVISI + OVERALL OEE, AR, PR, QR, OUTPUT) -->
+    <!-- BAGIAN 2: DETAIL DIVISI -->
     <div id="secDivisionDetail" class="db-section-box">
       <div class="db-section-head">
         <div class="db-div-selector-wrap">
@@ -750,10 +755,8 @@ export async function initDashboard(appState) {
     const topSelector = document.getElementById("divisionSelector");
     if (topSelector) topSelector.value = divCode;
 
-    // Tutup fokus dropdown native sebelum merender ulang agar tidak glitch visual
     dd.blur();
 
-    // Jika pindah antara SPC <-> Additive (spreadsheet sama), langsung filter instan di browser tanpa reload server!
     if (isSameDivisionSheet) {
       populateAllChartFilters();
       renderDivisionKpiSection();
@@ -766,7 +769,7 @@ export async function initDashboard(appState) {
 
     dd.disabled = true;
     try {
-      await loadDashboardPayloadWithProgress();
+      await loadDashboardPayloadWithProgress(false);
     } finally {
       dd.disabled = false;
     }
@@ -790,29 +793,12 @@ export async function initDashboard(appState) {
     renderLossesSectionOnly();
   });
 
-  document.getElementById("btnRefreshDb")?.addEventListener("click", loadDashboardPayloadWithProgress);
+  // Tombol Muat Ulang Data memaksa fetch segar dari server (bypass cache lokal)
+  document.getElementById("btnRefreshDb")?.addEventListener("click", () => {
+    loadDashboardPayloadWithProgress(true);
+  });
 
-  await loadDashboardPayloadWithProgress();
-}
-
-function renderLoadingSkeletons() {
-  const allGrid = document.getElementById("allDivisionsGrid");
-  if (allGrid && !rawPayload) {
-    allGrid.className = "db-all-div-grid is-seven";
-    allGrid.innerHTML = Array.from({ length: 7 }).map(() => `
-      <div class="db-all-div-card">
-        <div class="skeleton-dark" style="width:62%; height:12px; border-radius:4px; margin-bottom:10px;"></div>
-        <div class="skeleton-dark" style="width:78%; height:28px; border-radius:6px;"></div>
-      </div>
-    `).join("");
-  }
-
-  if (!rawPayload) {
-    ["kpiOeeVal", "kpiArVal", "kpiPrVal", "kpiQrVal", "kpiOutputVal"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = `<span class="skeleton-box" style="display:inline-block; width:84px; height:24px;"></span>`;
-    });
-  }
+  await loadDashboardPayloadWithProgress(false);
 }
 
 function setSyncButtonState(isSyncing) {
@@ -821,7 +807,7 @@ function setSyncButtonState(isSyncing) {
   if (!btn || !txt) return;
   btn.disabled = isSyncing;
   btn.classList.toggle("is-syncing", isSyncing);
-  txt.textContent = isSyncing ? "Menyinkronkan..." : "Muat Ulang Data";
+  txt.textContent = isSyncing ? "Syncing..." : "Muat Ulang Data";
 }
 
 function setTelemetryProgress(pct, stageText, elapsedSec) {
@@ -848,74 +834,97 @@ function hideTelemetryProgress() {
 
   const box = document.getElementById("dbProgressBox");
   if (box) {
-    setTimeout(() => box.classList.add("hidden"), 450);
+    setTimeout(() => box.classList.add("hidden"), 320);
   }
 }
 
-async function loadDashboardPayloadWithProgress() {
+function renderAllViewsFromPayload() {
+  populateDivisionDropdown();
+  renderAllDivisionsTopCards();
+  populateAllChartFilters();
+  renderDivisionKpiSection();
+  renderDailyChartOnly();
+  renderWeeklyChartOnly();
+  renderMonthlyChartOnly();
+  renderLossesSectionOnly();
+}
+
+async function loadDashboardPayloadWithProgress(forceRefresh = false) {
+  const divCode = currentAppState.activeDivisi;
+  const sessionKey = `OEE_DASH_CACHE_V4_${divCode}`;
+
+  // Jika tidak dipaksa refresh dan data sudah ada di sessionStorage (< 5 menit), muat 0.0s instan!
+  if (!forceRefresh) {
+    try {
+      const saved = sessionStorage.getItem(sessionKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Date.now() - parsed.ts < 300000 && parsed.data) {
+          rawPayload = parsed.data;
+          renderAllViewsFromPayload();
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+
   setSyncButtonState(true);
-  renderLoadingSkeletons();
 
   const startTime = performance.now();
-  let currentPct = 6;
-  setTelemetryProgress(currentPct, "Menghubungkan ke server Google Sheets...", 0);
+  let currentPct = 8;
+  setTelemetryProgress(currentPct, "Establishing API handshake...", 0);
 
-  // Pastikan overlay spinner lama tidak muncul di depan
   const suppressOldOverlay = setInterval(() => {
     const oldOv = document.getElementById("loadingOverlay");
     if (oldOv && !oldOv.classList.contains("hidden")) oldOv.classList.add("hidden");
   }, 40);
 
-  // Kurva asimtotik halus: tidak pernah berhenti mendadak di 85%, terus bergerak & menampilkan detik
   const stages = [
-    { threshold: 25, text: "Membuka koneksi master database OEE..." },
-    { threshold: 50, text: "Mengambil catatan produksi & efisiensi waktu..." },
-    { threshold: 75, text: "Menghitung agregasi OEE antar divisi..." },
-    { threshold: 90, text: "Menyusun data 8 Big Losses & tren..." },
-    { threshold: 98, text: "Finalisasi paket data dari server..." }
+    { threshold: 25, text: "Authenticating session & routing cluster..." },
+    { threshold: 52, text: "Querying production & OEE ledger..." },
+    { threshold: 78, text: "Aggregating multi-division metrics..." },
+    { threshold: 92, text: "Compiling 8 Big Losses dataset..." },
+    { threshold: 98, text: "Awaiting JSON payload stream..." }
   ];
 
   const progressTimer = setInterval(() => {
     const elapsedSec = (performance.now() - startTime) / 1000;
-    // Semakin mendekati 97%, langkah mengecil secara alami tanpa pernah freeze
     const remaining = 97 - currentPct;
-    currentPct += Math.max(0.25, remaining * 0.055);
+    currentPct += Math.max(0.25, remaining * 0.06);
     if (currentPct > 97) currentPct = 97;
 
     const activeStage = stages.find((s) => currentPct <= s.threshold) || stages[stages.length - 1];
     setTelemetryProgress(currentPct, activeStage.text, elapsedSec);
-  }, 180);
+  }, 160);
 
   try {
     const res = await apiGet({
       action: "dashboard",
-      divisi: currentAppState.activeDivisi
+      divisi: divCode
     });
 
     clearInterval(progressTimer);
     clearInterval(suppressOldOverlay);
 
-    const totalSec = (performance.now() - startTime) / 1000;
-    setTelemetryProgress(100, `Data berhasil dimuat (${totalSec.toFixed(1)} detik)`, totalSec);
+    const fetchSec = (performance.now() - startTime) / 1000;
+    setTelemetryProgress(98, "Hydrating Chart.js & KPI state...", fetchSec);
 
     rawPayload = res.data;
+    try {
+      sessionStorage.setItem(sessionKey, JSON.stringify({ ts: Date.now(), data: rawPayload }));
+    } catch (e) {}
 
-    populateDivisionDropdown();
-    renderAllDivisionsTopCards();
-    populateAllChartFilters();
-    renderDivisionKpiSection();
-    renderDailyChartOnly();
-    renderWeeklyChartOnly();
-    renderMonthlyChartOnly();
-    renderLossesSectionOnly();
+    renderAllViewsFromPayload();
 
+    const totalSec = (performance.now() - startTime) / 1000;
+    setTelemetryProgress(100, `200 OK — Payload synced (${totalSec.toFixed(1)}s)`, totalSec);
     hideTelemetryProgress();
   } catch (err) {
     clearInterval(progressTimer);
     clearInterval(suppressOldOverlay);
     hideTelemetryProgress();
     await showDialog({
-      title: "Gagal Memuat Dashboard",
+      title: "API Sync Error",
       message: err.message
     });
   } finally {
@@ -964,7 +973,6 @@ function renderAllDivisionsTopCards() {
   if (!grid || !rawPayload?.allDivisionCards) return;
 
   const cards = rawPayload.allDivisionCards;
-  // Aktifkan layout presisi 4 + 3 jika total kartu berjumlah 7
   grid.classList.toggle("is-seven", cards.length === 7);
 
   grid.innerHTML = cards.map((c) => `
