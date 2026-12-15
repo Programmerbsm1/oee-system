@@ -2,7 +2,7 @@ import { apiGet, showDialog } from "./api.js";
 
 let currentAppState = null;
 let rawPayload = null;
-let selectedAreaScope = "ALL"; // Untuk memisahkan SPC vs Additive secara bersih
+let selectedAreaScope = "ALL";
 let selectedLossCategory = null;
 
 let chartDaily = null;
@@ -51,7 +51,6 @@ const dataLabelsPlugin = {
           : num.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 
         if (isLine) {
-          // Badge gelap dengan teks putih/amber di atas tiap titik garis OEE
           ctx.font = "700 10px 'Plus Jakarta Sans', sans-serif";
           const textW = ctx.measureText(formatted).width;
           const padX = 5;
@@ -74,20 +73,17 @@ const dataLabelsPlugin = {
           ctx.textBaseline = "middle";
           ctx.fillText(formatted, el.x, boxY + boxH / 2);
         } else if (isBar) {
-          // Angka jelas di atas/dalam batang
           ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
-          ctx.fillStyle = "#111827";
           ctx.textAlign = "center";
-          ctx.textBaseline = "bottom";
-          const posY = dataset.type === "bar" ? el.y + 14 : el.y - 4;
           if (dataset.type === "bar") {
-            // Untuk combo chart, taruh di dalam bagian atas batang agar tidak bertabrakan dengan titik garis
             if (el.height > 20) {
               ctx.fillStyle = "#18191D";
               ctx.textBaseline = "top";
               ctx.fillText(formatted, el.x, el.y + 5);
             }
           } else {
+            ctx.fillStyle = "#111827";
+            ctx.textBaseline = "bottom";
             ctx.fillText(formatted, el.x, el.y - 4);
           }
         }
@@ -98,7 +94,6 @@ const dataLabelsPlugin = {
   }
 };
 
-// Download PNG resolusi tinggi per section
 async function downloadSectionAsPng(elementId, filePrefix) {
   const targetEl = document.getElementById(elementId);
   if (!targetEl) return;
@@ -153,49 +148,125 @@ export async function initDashboard(appState) {
 
   container.innerHTML = `
     <style>
-      .db-progress-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        background: rgba(15, 17, 21, 0.72);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
-        display: flex;
+      @keyframes dbShimmer {
+        0% { background-position: -600px 0; }
+        100% { background-position: 600px 0; }
+      }
+      @keyframes dbStripeMove {
+        0% { background-position: 0 0; }
+        100% { background-position: 28px 0; }
+      }
+      @keyframes dbPulseDot {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.45); opacity: 0.45; }
+      }
+      @keyframes dbSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      /* TOMBOL MUAT ULANG DATA PROFESIONAL */
+      .btn-sync-pro {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
-      }
-      .db-progress-overlay.hidden {
-        display: none !important;
-      }
-      .db-progress-card {
-        width: 100%;
-        max-width: 420px;
+        gap: 9px;
+        height: 42px;
+        padding: 0 18px;
         background: #18191D;
         color: #FFFFFF;
-        border-radius: 16px;
-        padding: 22px 24px;
         border: 1.5px solid #2E3038;
-        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+        border-radius: 11px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(24, 25, 29, 0.14);
+        transition: all 0.18s ease;
+        white-space: nowrap;
       }
-      .db-progress-head {
+      .btn-sync-pro:hover:not(:disabled) {
+        background: #23252C;
+        border-color: #F59E0B;
+        color: #FBBF24;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(24, 25, 29, 0.2);
+      }
+      .btn-sync-pro:disabled {
+        opacity: 0.78;
+        cursor: wait;
+      }
+      .btn-sync-pro svg {
+        color: #F59E0B;
+        flex-shrink: 0;
+      }
+      .btn-sync-pro.is-syncing svg {
+        animation: dbSpin 0.85s linear infinite;
+      }
+
+      /* BANNER PROGRESS TELEMETRY NON-BLOCKING */
+      .db-telemetry-bar {
+        background: #18191D;
+        color: #FFFFFF;
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin-bottom: 18px;
+        border: 1px solid #2E3038;
+        box-shadow: 0 8px 24px rgba(24, 25, 29, 0.12);
+        transition: opacity 0.25s ease;
+      }
+      .db-telemetry-bar.hidden {
+        display: none !important;
+      }
+      .db-telemetry-top {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
-        font-size: 0.88rem;
-        font-weight: 700;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
       }
-      .db-progress-pct {
+      .db-telemetry-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #F3F4F6;
+      }
+      .db-live-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #F59E0B;
+        animation: dbPulseDot 1.1s infinite ease-in-out;
+        flex-shrink: 0;
+      }
+      .db-telemetry-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .db-elapsed-pill {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #9CA3AF;
+        background: #25272E;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+      .db-telemetry-pct {
         color: #FBBF24;
-        font-size: 1.15rem;
+        font-size: 0.98rem;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
+        min-width: 44px;
+        text-align: right;
       }
       .db-progress-track {
         width: 100%;
-        height: 10px;
+        height: 7px;
         background: #27272A;
         border-radius: 999px;
         overflow: hidden;
@@ -203,10 +274,38 @@ export async function initDashboard(appState) {
       .db-progress-fill {
         height: 100%;
         width: 0%;
-        background: linear-gradient(90deg, #F59E0B, #FBBF24);
+        background-color: #F59E0B;
+        background-image: linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.22) 25%,
+          transparent 25%,
+          transparent 50%,
+          rgba(255, 255, 255, 0.22) 50%,
+          rgba(255, 255, 255, 0.22) 75%,
+          transparent 75%,
+          transparent
+        );
+        background-size: 28px 28px;
+        animation: dbStripeMove 0.75s linear infinite;
         border-radius: 999px;
-        transition: width 0.2s ease;
+        transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       }
+
+      /* SKELETON SHIMMER UNTUK KARTU SAAT LOADING */
+      .skeleton-box {
+        background: #E5E7EB;
+        background-image: linear-gradient(90deg, #E5E7EB 0px, #F3F4F6 80px, #E5E7EB 160px);
+        background-size: 600px 100%;
+        animation: dbShimmer 1.3s infinite linear;
+        border-radius: 8px;
+      }
+      .skeleton-dark {
+        background: #23252C;
+        background-image: linear-gradient(90deg, #23252C 0px, #2E313A 80px, #23252C 160px);
+        background-size: 600px 100%;
+        animation: dbShimmer 1.3s infinite linear;
+      }
+
       .db-section-box {
         background: #FFFFFF;
         border: 1px solid #E5E7EB;
@@ -222,23 +321,57 @@ export async function initDashboard(appState) {
         gap: 10px;
         margin-bottom: 14px;
       }
+
+      /* GRID PRESISI 7 KARTU DIVISI (4 ATAS + 3 BAWAH SEIMBANG DI DESKTOP) */
       .db-all-div-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+        grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 12px;
       }
       .db-all-div-card {
+        grid-column: span 3; /* Default 4 kartu per baris */
         background: #18191D;
         border: 1.5px solid #27272A;
         border-radius: 13px;
-        padding: 15px 16px;
+        padding: 16px 18px;
         color: #FFFFFF;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+      .db-all-div-card:hover {
+        transform: translateY(-2px);
+        border-color: #F59E0B;
+      }
+      /* Jika total tepat 7 kartu: 4 di baris pertama, 3 kartu terakhir melebar penuh (span 4) */
+      .db-all-div-grid.is-seven .db-all-div-card:nth-child(n+5) {
+        grid-column: span 4;
+      }
+      @media (max-width: 1024px) {
+        .db-all-div-card,
+        .db-all-div-grid.is-seven .db-all-div-card:nth-child(n+5) {
+          grid-column: span 4; /* 3 per baris di tablet */
+        }
+        .db-all-div-grid.is-seven .db-all-div-card:last-child {
+          grid-column: span 12;
+        }
+      }
+      @media (max-width: 640px) {
+        .db-all-div-card,
+        .db-all-div-grid.is-seven .db-all-div-card:nth-child(n+5),
+        .db-all-div-grid.is-seven .db-all-div-card:last-child {
+          grid-column: span 6; /* 2 per baris di HP */
+        }
+        .db-all-div-grid.is-seven .db-all-div-card:last-child {
+          grid-column: span 12;
+        }
       }
       .db-all-div-name {
         font-size: 0.74rem;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.55px;
         color: #FBBF24;
         margin-bottom: 6px;
       }
@@ -247,7 +380,9 @@ export async function initDashboard(appState) {
         font-weight: 800;
         line-height: 1.1;
         color: #FFFFFF;
+        font-variant-numeric: tabular-nums;
       }
+
       .db-div-selector-wrap {
         display: flex;
         align-items: center;
@@ -257,7 +392,7 @@ export async function initDashboard(appState) {
       .db-div-dropdown {
         height: 40px;
         padding: 0 14px;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
         font-weight: 700;
         color: #FFFFFF;
         background: #18191D;
@@ -303,6 +438,7 @@ export async function initDashboard(appState) {
         font-weight: 800;
         color: #111827;
         margin-bottom: 3px;
+        font-variant-numeric: tabular-nums;
       }
       .db-kpi-card.is-hero .db-kpi-num {
         color: #FFFFFF;
@@ -372,6 +508,11 @@ export async function initDashboard(appState) {
         font-size: 0.78rem;
         font-weight: 800;
       }
+      @media (max-width: 640px) {
+        .db-section-box { padding: 14px; }
+        .chart-canvas-wide { height: 260px; }
+        .btn-sync-pro { width: 100%; }
+      }
     </style>
 
     <!-- HEADER UTAMA -->
@@ -380,32 +521,44 @@ export async function initDashboard(appState) {
         <h1 class="page-title">Dashboard OEE — PT Bukit Surya Mas</h1>
         <p class="page-subtitle">Analitik performa produksi, tren OEE & Output, serta 8 Big Losses.</p>
       </div>
-      <button type="button" id="btnRefreshDb" class="btn btn-amber">Muat Ulang Data</button>
+      <button type="button" id="btnRefreshDb" class="btn-sync-pro">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span id="btnRefreshDbText">Muat Ulang Data</span>
+      </button>
     </div>
 
-    <!-- MODAL PROGRESS BAR PERSENTASE DI DEPAN LAYAR -->
-    <div id="dbProgressBox" class="db-progress-overlay hidden">
-      <div class="db-progress-card">
-        <div class="db-progress-head">
+    <!-- NON-BLOCKING LIVE PROGRESS TELEMETRY BAR -->
+    <div id="dbProgressBox" class="db-telemetry-bar hidden">
+      <div class="db-telemetry-top">
+        <div class="db-telemetry-status">
+          <span class="db-live-dot"></span>
           <span id="dbProgressLabel">Menyiapkan data analitik...</span>
-          <span id="dbProgressPct" class="db-progress-pct">0%</span>
         </div>
-        <div class="db-progress-track">
-          <div id="dbProgressFill" class="db-progress-fill"></div>
+        <div class="db-telemetry-meta">
+          <span id="dbElapsedTimer" class="db-elapsed-pill">0.0s</span>
+          <span id="dbProgressPct" class="db-telemetry-pct">0%</span>
         </div>
+      </div>
+      <div class="db-progress-track">
+        <div id="dbProgressFill" class="db-progress-fill"></div>
       </div>
     </div>
 
-    <!-- BAGIAN 1: ALL DIVISI OVERALL OEE (KHUSUS SUPER ADMIN, TOTAL OEE SAJA) -->
+    <!-- BAGIAN 1: ALL DIVISI OVERALL OEE (KHUSUS SUPER ADMIN, 7 KARTU SEIMBANG 4 + 3) -->
     ${isSuperAdmin ? `
       <div id="secAllDivisions" class="db-section-box">
         <div class="db-section-head">
           <h2 class="card-title">Overall OEE — Seluruh Divisi</h2>
           <button type="button" class="btn-png-export no-export" data-export-id="secAllDivisions" data-export-name="All_Divisi_OEE">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Download PNG</span>
           </button>
         </div>
-        <div id="allDivisionsGrid" class="db-all-div-grid"></div>
+        <div id="allDivisionsGrid" class="db-all-div-grid is-seven"></div>
       </div>
     ` : ""}
 
@@ -419,6 +572,7 @@ export async function initDashboard(appState) {
           ` : ""}
         </div>
         <button type="button" class="btn-png-export no-export" data-export-id="secDivisionDetail" data-export-name="Performance_Divisi">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Download PNG</span>
         </button>
       </div>
@@ -452,7 +606,7 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 3: TREN HARIAN (FILTER INDEPENDEN: BULAN, WEEK, MESIN, SHIFT) -->
+    <!-- BAGIAN 3: TREN HARIAN -->
     <div id="secTrendDaily" class="db-section-box">
       <div class="db-section-head">
         <h2 class="card-title">Tren Harian — OEE (%) & Output (kg)</h2>
@@ -467,6 +621,7 @@ export async function initDashboard(appState) {
             <option value="3">Shift 3</option>
           </select>
           <button type="button" class="btn-png-export" data-export-id="secTrendDaily" data-export-name="Tren_Harian">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Download PNG</span>
           </button>
         </div>
@@ -476,7 +631,7 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 4: TREN MINGGUAN (FILTER INDEPENDEN: BULAN, MESIN, SHIFT) -->
+    <!-- BAGIAN 4: TREN MINGGUAN -->
     <div id="secTrendWeekly" class="db-section-box">
       <div class="db-section-head">
         <h2 class="card-title">Tren Mingguan — OEE (%) & Output (kg)</h2>
@@ -490,6 +645,7 @@ export async function initDashboard(appState) {
             <option value="3">Shift 3</option>
           </select>
           <button type="button" class="btn-png-export" data-export-id="secTrendWeekly" data-export-name="Tren_Mingguan">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Download PNG</span>
           </button>
         </div>
@@ -499,7 +655,7 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 5: TREN BULANAN (FILTER INDEPENDEN: MESIN, SHIFT) -->
+    <!-- BAGIAN 5: TREN BULANAN -->
     <div id="secTrendMonthly" class="db-section-box">
       <div class="db-section-head">
         <h2 class="card-title">Tren Bulanan — OEE (%) & Output (kg)</h2>
@@ -512,6 +668,7 @@ export async function initDashboard(appState) {
             <option value="3">Shift 3</option>
           </select>
           <button type="button" class="btn-png-export" data-export-id="secTrendMonthly" data-export-name="Tren_Bulanan">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Download PNG</span>
           </button>
         </div>
@@ -521,7 +678,7 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 6: 8 BIG LOSSES (FILTER: BULAN, WEEK, TANGGAL, MESIN, SHIFT + KLIK BATANG) -->
+    <!-- BAGIAN 6: 8 BIG LOSSES -->
     <div id="secEightBigLosses" class="db-section-box">
       <div class="db-section-head">
         <div>
@@ -540,6 +697,7 @@ export async function initDashboard(appState) {
             <option value="3">Shift 3</option>
           </select>
           <button type="button" class="btn-png-export" data-export-id="secEightBigLosses" data-export-name="8_Big_Losses">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Download PNG</span>
           </button>
         </div>
@@ -555,12 +713,13 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 7: TOTAL MENIT MENURUT KETERANGAN LOSSES (TANPA TABEL FREKUENSI BAWAH) -->
+    <!-- BAGIAN 7: TOTAL MENIT MENURUT KETERANGAN LOSSES -->
     <div id="secKeteranganLosses" class="db-section-box" style="margin-bottom:40px;">
       <div class="db-section-head">
         <h2 class="card-title" id="ketLossHeading">Total Menit menurut Keterangan Losses</h2>
         <div class="db-inline-filters no-export">
           <button type="button" class="btn-png-export" data-export-id="secKeteranganLosses" data-export-name="Keterangan_Losses">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Download PNG</span>
           </button>
         </div>
@@ -571,16 +730,14 @@ export async function initDashboard(appState) {
     </div>
   `;
 
-  // Event listeners Export PNG
   container.querySelectorAll(".btn-png-export").forEach((btn) => {
     btn.addEventListener("click", () => {
       downloadSectionAsPng(btn.dataset.exportId, btn.dataset.exportName);
     });
   });
 
-  // Event dropdown divisi (khusus SUPER_ADMIN)
   document.getElementById("dbDivisionDropdown")?.addEventListener("change", async (e) => {
-    const val = e.target.value; // misal "BLACK" atau "SPC_ADD::SPC" atau "SPC_ADD::Additive"
+    const val = e.target.value;
     const [divCode, areaPart] = val.split("::");
     currentAppState.activeDivisi = divCode;
     selectedAreaScope = areaPart || "ALL";
@@ -592,7 +749,6 @@ export async function initDashboard(appState) {
     await loadDashboardPayloadWithProgress();
   });
 
-  // Event filter per grafik (langsung filter di browser < 5ms tanpa reload server!)
   ["fltDailyBulan", "fltDailyWeek", "fltDailyMesin", "fltDailyShift"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", renderDailyChartOnly);
   });
@@ -616,8 +772,36 @@ export async function initDashboard(appState) {
   await loadDashboardPayloadWithProgress();
 }
 
-function setLoadingProgress(pct, labelText) {
-  // Sembunyikan overlay spinner bawaan agar tidak menumpuk di belakang/depan
+function renderLoadingSkeletons() {
+  const allGrid = document.getElementById("allDivisionsGrid");
+  if (allGrid && !rawPayload) {
+    allGrid.className = "db-all-div-grid is-seven";
+    allGrid.innerHTML = Array.from({ length: 7 }).map(() => `
+      <div class="db-all-div-card">
+        <div class="skeleton-dark" style="width:62%; height:12px; border-radius:4px; margin-bottom:10px;"></div>
+        <div class="skeleton-dark" style="width:78%; height:28px; border-radius:6px;"></div>
+      </div>
+    `).join("");
+  }
+
+  if (!rawPayload) {
+    ["kpiOeeVal", "kpiArVal", "kpiPrVal", "kpiQrVal", "kpiOutputVal"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = `<span class="skeleton-box" style="display:inline-block; width:84px; height:24px;"></span>`;
+    });
+  }
+}
+
+function setSyncButtonState(isSyncing) {
+  const btn = document.getElementById("btnRefreshDb");
+  const txt = document.getElementById("btnRefreshDbText");
+  if (!btn || !txt) return;
+  btn.disabled = isSyncing;
+  btn.classList.toggle("is-syncing", isSyncing);
+  txt.textContent = isSyncing ? "Menyinkronkan..." : "Muat Ulang Data";
+}
+
+function setTelemetryProgress(pct, stageText, elapsedSec) {
   const defaultOverlay = document.getElementById("loadingOverlay");
   if (defaultOverlay) defaultOverlay.classList.add("hidden");
 
@@ -625,46 +809,59 @@ function setLoadingProgress(pct, labelText) {
   const label = document.getElementById("dbProgressLabel");
   const pctEl = document.getElementById("dbProgressPct");
   const fill = document.getElementById("dbProgressFill");
+  const timerEl = document.getElementById("dbElapsedTimer");
   if (!box) return;
 
   box.classList.remove("hidden");
-  if (label) label.textContent = labelText;
+  if (label) label.textContent = stageText;
   if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
   if (fill) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  if (timerEl && elapsedSec !== undefined) timerEl.textContent = `${elapsedSec.toFixed(1)}s`;
 }
 
-function hideLoadingProgress() {
+function hideTelemetryProgress() {
   const defaultOverlay = document.getElementById("loadingOverlay");
   if (defaultOverlay) defaultOverlay.classList.add("hidden");
 
   const box = document.getElementById("dbProgressBox");
   if (box) {
-    setTimeout(() => box.classList.add("hidden"), 250);
+    setTimeout(() => box.classList.add("hidden"), 450);
   }
 }
 
 async function loadDashboardPayloadWithProgress() {
-  let simPct = 10;
-  setLoadingProgress(simPct, "Menghubungkan ke database OEE...");
+  setSyncButtonState(true);
+  renderLoadingSkeletons();
 
-  // Pastikan overlay bawaan tetap tersembunyi saat apiGet berjalan
-  const keepCleanOverlay = setInterval(() => {
-    const defaultOverlay = document.getElementById("loadingOverlay");
-    if (defaultOverlay && !defaultOverlay.classList.contains("hidden")) {
-      defaultOverlay.classList.add("hidden");
-    }
-  }, 50);
+  const startTime = performance.now();
+  let currentPct = 6;
+  setTelemetryProgress(currentPct, "Menghubungkan ke server Google Sheets...", 0);
 
-  const timer = setInterval(() => {
-    if (simPct < 85) {
-      simPct += Math.floor(Math.random() * 9) + 4;
-      if (simPct > 85) simPct = 85;
-      const stageMsg = simPct < 45
-        ? "Mengambil data produksi & losses..."
-        : "Menyusun agregasi OEE divisi...";
-      setLoadingProgress(simPct, stageMsg);
-    }
-  }, 240);
+  // Pastikan overlay spinner lama tidak muncul di depan
+  const suppressOldOverlay = setInterval(() => {
+    const oldOv = document.getElementById("loadingOverlay");
+    if (oldOv && !oldOv.classList.contains("hidden")) oldOv.classList.add("hidden");
+  }, 40);
+
+  // Kurva asimtotik halus: tidak pernah berhenti mendadak di 85%, terus bergerak & menampilkan detik
+  const stages = [
+    { threshold: 25, text: "Membuka koneksi master database OEE..." },
+    { threshold: 50, text: "Mengambil catatan produksi & efisiensi waktu..." },
+    { threshold: 75, text: "Menghitung agregasi OEE antar divisi..." },
+    { threshold: 90, text: "Menyusun data 8 Big Losses & tren..." },
+    { threshold: 98, text: "Finalisasi paket data dari server..." }
+  ];
+
+  const progressTimer = setInterval(() => {
+    const elapsedSec = (performance.now() - startTime) / 1000;
+    // Semakin mendekati 97%, langkah mengecil secara alami tanpa pernah freeze
+    const remaining = 97 - currentPct;
+    currentPct += Math.max(0.25, remaining * 0.055);
+    if (currentPct > 97) currentPct = 97;
+
+    const activeStage = stages.find((s) => currentPct <= s.threshold) || stages[stages.length - 1];
+    setTelemetryProgress(currentPct, activeStage.text, elapsedSec);
+  }, 180);
 
   try {
     const res = await apiGet({
@@ -672,9 +869,11 @@ async function loadDashboardPayloadWithProgress() {
       divisi: currentAppState.activeDivisi
     });
 
-    clearInterval(timer);
-    clearInterval(keepCleanOverlay);
-    setLoadingProgress(94, "Merender grafik dan indikator KPI...");
+    clearInterval(progressTimer);
+    clearInterval(suppressOldOverlay);
+
+    const totalSec = (performance.now() - startTime) / 1000;
+    setTelemetryProgress(100, `Data berhasil dimuat (${totalSec.toFixed(1)} detik)`, totalSec);
 
     rawPayload = res.data;
 
@@ -687,16 +886,17 @@ async function loadDashboardPayloadWithProgress() {
     renderMonthlyChartOnly();
     renderLossesSectionOnly();
 
-    setLoadingProgress(100, "Selesai!");
-    hideLoadingProgress();
+    hideTelemetryProgress();
   } catch (err) {
-    clearInterval(timer);
-    clearInterval(keepCleanOverlay);
-    hideLoadingProgress();
+    clearInterval(progressTimer);
+    clearInterval(suppressOldOverlay);
+    hideTelemetryProgress();
     await showDialog({
       title: "Gagal Memuat Dashboard",
       message: err.message
     });
+  } finally {
+    setSyncButtonState(false);
   }
 }
 
@@ -729,7 +929,11 @@ function renderAllDivisionsTopCards() {
   const grid = document.getElementById("allDivisionsGrid");
   if (!grid || !rawPayload?.allDivisionCards) return;
 
-  grid.innerHTML = rawPayload.allDivisionCards.map((c) => `
+  const cards = rawPayload.allDivisionCards;
+  // Aktifkan layout presisi 4 + 3 jika total kartu berjumlah 7
+  grid.classList.toggle("is-seven", cards.length === 7);
+
+  grid.innerHTML = cards.map((c) => `
     <div class="db-all-div-card">
       <div class="db-all-div-name">${c.nama}</div>
       <div class="db-all-div-oee">${formatNumID(c.oee, 2)}%</div>
@@ -796,7 +1000,11 @@ function populateAllChartFilters() {
   const bulanSet = new Set();
   const weekSet = new Set();
   const tglSet = new Set();
-  const mesinSet = new Set(selectedAreaScope === "SPC" ? ["SHJ30D5"] : selectedAreaScope === "Additive" ? ["TE65"] : (rawPayload?.defaultMachines || []));
+  const mesinSet = new Set(
+    selectedAreaScope === "SPC" ? ["SHJ30D5"] :
+    selectedAreaScope === "Additive" ? ["TE65"] :
+    (rawPayload?.defaultMachines || [])
+  );
 
   calcRows.forEach((r) => {
     if (r[0]) tglSet.add(r[0]);
@@ -816,19 +1024,15 @@ function populateAllChartFilters() {
   const tglList = Array.from(tglSet).reverse();
   const mesinList = Array.from(mesinSet);
 
-  // Filter Tren Harian
   fillSelectOptions("fltDailyBulan", bulanList, "Semua Bulan");
   fillSelectOptions("fltDailyWeek", weekList, "Semua Week", "Week ");
   fillSelectOptions("fltDailyMesin", mesinList, "Semua Mesin");
 
-  // Filter Tren Mingguan
   fillSelectOptions("fltWeeklyBulan", bulanList, "Semua Bulan");
   fillSelectOptions("fltWeeklyMesin", mesinList, "Semua Mesin");
 
-  // Filter Tren Bulanan
   fillSelectOptions("fltMonthlyMesin", mesinList, "Semua Mesin");
 
-  // Filter 8 Big Losses
   fillSelectOptions("fltLossBulan", bulanList, "Bulan: Semua");
   fillSelectOptions("fltLossWeek", weekList, "Week: Semua", "Week ");
   fillSelectOptions("fltLossTanggal", tglList, "Tanggal: Semua");
@@ -1000,11 +1204,10 @@ function renderLossesSectionOnly() {
   const bigLossTotals = {};
   EIGHT_BIG_LOSSES_ORDER.forEach((cat) => { bigLossTotals[cat] = 0; });
 
-  const ketMap = {}; // key: kategori|||keterangan
+  const ketMap = {};
   const lossRows = getScopedLossRows();
 
   lossRows.forEach((r) => {
-    // [tgl, bln, wk, area, msn, shf, menit, ket, kategori]
     if (fBln !== "ALL" && r[1] !== fBln) return;
     if (fWk !== "ALL" && r[2] !== fWk) return;
     if (fTgl !== "ALL" && r[0] !== fTgl) return;
@@ -1020,7 +1223,6 @@ function renderLossesSectionOnly() {
     ketMap[aggKey] = (ketMap[aggKey] || 0) + menit;
   });
 
-  // Fallback SPEED LOSS & DEFECT LOSS dari tab PERHITUNGAN jika belum dicatat di tab LOSESS
   const calcRows = getScopedCalcRows();
   let sumPerf = 0, sumDef = 0;
   calcRows.forEach((r) => {
@@ -1047,7 +1249,6 @@ function renderLossesSectionOnly() {
     menit: Number((bigLossTotals[cat] || 0).toFixed(2))
   })).sort((a, b) => b.menit - a.menit);
 
-  // Update badge filter aktif
   const pillRow = document.getElementById("activeCatPillRow");
   const pillLabel = document.getElementById("activeCatPillLabel");
   const ketHead = document.getElementById("ketLossHeading");
@@ -1061,7 +1262,6 @@ function renderLossesSectionOnly() {
     if (ketHead) ketHead.textContent = "Total Menit menurut Keterangan Losses (Semua Kategori)";
   }
 
-  // Render Grafik 8 Big Losses
   const ctxBig = document.getElementById("canvasEightBigLosses")?.getContext("2d");
   if (ctxBig) {
     if (chartBigLosses) chartBigLosses.destroy();
@@ -1099,7 +1299,6 @@ function renderLossesSectionOnly() {
     });
   }
 
-  // Render Grafik Total Menit menurut Keterangan
   const mergedKet = {};
   Object.entries(ketMap).forEach(([key, menit]) => {
     const [kat, ket] = key.split("|||");
