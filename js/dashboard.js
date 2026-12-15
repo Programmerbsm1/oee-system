@@ -144,11 +144,37 @@ export async function initDashboard(appState) {
   selectedLossCategory = null;
   selectedAreaScope = appState.activeDivisi === "SPC_ADD" ? "SPC" : "ALL";
 
+  // Otomatis sembunyikan dropdown top bar di Dashboard/Admin, dan munculkan lagi di Input Produksi
+  const syncTopDivisionVisibility = () => {
+    const topDivSelect = document.getElementById("divisionSelector");
+    if (!topDivSelect) return;
+    const topWrapper = topDivSelect.closest(".div-switcher, .topbar-right, .division-picker") || topDivSelect.parentElement;
+    if (!topWrapper) return;
+
+    const inputTab = document.getElementById("tabInput");
+    const isInputVisible = inputTab && !inputTab.classList.contains("hidden");
+
+    if (isInputVisible && appState.user?.role === "SUPER_ADMIN") {
+      topWrapper.classList.remove("hidden");
+    } else {
+      topWrapper.classList.add("hidden");
+    }
+  };
+
+  syncTopDivisionVisibility();
+
+  if (!window.__oeeTopDivObserver) {
+    window.__oeeTopDivObserver = new MutationObserver(syncTopDivisionVisibility);
+    ["tabDashboard", "tabInput", "tabAdmin"].forEach((tabId) => {
+      const el = document.getElementById(tabId);
+      if (el) {
+        window.__oeeTopDivObserver.observe(el, { attributes: true, attributeFilter: ["class"] });
+      }
+    });
+  }
+
   const container = document.getElementById("tabDashboard");
   if (!container) return;
-
-  const isSuperAdmin = appState.user?.role === "SUPER_ADMIN";
-
   container.innerHTML = `
     <style>
       @keyframes dbStripeMove {
@@ -741,9 +767,6 @@ export async function initDashboard(appState) {
     currentAppState.activeDivisi = divCode;
     selectedAreaScope = nextAreaScope;
     selectedLossCategory = null;
-
-    const topSelector = document.getElementById("divisionSelector");
-    if (topSelector) topSelector.value = divCode;
 
     dd.blur();
 
