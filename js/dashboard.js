@@ -153,30 +153,49 @@ export async function initDashboard(appState) {
 
   container.innerHTML = `
     <style>
+      .db-progress-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: rgba(15, 17, 21, 0.72);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .db-progress-overlay.hidden {
+        display: none !important;
+      }
       .db-progress-card {
+        width: 100%;
+        max-width: 420px;
         background: #18191D;
         color: #FFFFFF;
-        border-radius: 14px;
-        padding: 16px 20px;
-        margin-bottom: 18px;
-        border: 1px solid #27272A;
+        border-radius: 16px;
+        padding: 22px 24px;
+        border: 1.5px solid #2E3038;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
       }
       .db-progress-head {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-size: 0.85rem;
+        gap: 12px;
+        font-size: 0.88rem;
         font-weight: 700;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
       }
       .db-progress-pct {
         color: #FBBF24;
-        font-size: 1rem;
+        font-size: 1.15rem;
         font-weight: 800;
+        font-variant-numeric: tabular-nums;
       }
       .db-progress-track {
         width: 100%;
-        height: 8px;
+        height: 10px;
         background: #27272A;
         border-radius: 999px;
         overflow: hidden;
@@ -364,14 +383,16 @@ export async function initDashboard(appState) {
       <button type="button" id="btnRefreshDb" class="btn btn-amber">Muat Ulang Data</button>
     </div>
 
-    <!-- PROGRESS BAR PERSENTASE LOADING -->
-    <div id="dbProgressBox" class="db-progress-card hidden">
-      <div class="db-progress-head">
-        <span id="dbProgressLabel">Menyiapkan data analitik...</span>
-        <span id="dbProgressPct" class="db-progress-pct">0%</span>
-      </div>
-      <div class="db-progress-track">
-        <div id="dbProgressFill" class="db-progress-fill"></div>
+    <!-- MODAL PROGRESS BAR PERSENTASE DI DEPAN LAYAR -->
+    <div id="dbProgressBox" class="db-progress-overlay hidden">
+      <div class="db-progress-card">
+        <div class="db-progress-head">
+          <span id="dbProgressLabel">Menyiapkan data analitik...</span>
+          <span id="dbProgressPct" class="db-progress-pct">0%</span>
+        </div>
+        <div class="db-progress-track">
+          <div id="dbProgressFill" class="db-progress-fill"></div>
+        </div>
       </div>
     </div>
 
@@ -596,6 +617,10 @@ export async function initDashboard(appState) {
 }
 
 function setLoadingProgress(pct, labelText) {
+  // Sembunyikan overlay spinner bawaan agar tidak menumpuk di belakang/depan
+  const defaultOverlay = document.getElementById("loadingOverlay");
+  if (defaultOverlay) defaultOverlay.classList.add("hidden");
+
   const box = document.getElementById("dbProgressBox");
   const label = document.getElementById("dbProgressLabel");
   const pctEl = document.getElementById("dbProgressPct");
@@ -609,36 +634,47 @@ function setLoadingProgress(pct, labelText) {
 }
 
 function hideLoadingProgress() {
+  const defaultOverlay = document.getElementById("loadingOverlay");
+  if (defaultOverlay) defaultOverlay.classList.add("hidden");
+
   const box = document.getElementById("dbProgressBox");
   if (box) {
-    setTimeout(() => box.classList.add("hidden"), 350);
+    setTimeout(() => box.classList.add("hidden"), 250);
   }
 }
 
 async function loadDashboardPayloadWithProgress() {
   let simPct = 10;
-  setLoadingProgress(simPct, "Menghubungkan ke server database OEE...");
+  setLoadingProgress(simPct, "Menghubungkan ke database OEE...");
+
+  // Pastikan overlay bawaan tetap tersembunyi saat apiGet berjalan
+  const keepCleanOverlay = setInterval(() => {
+    const defaultOverlay = document.getElementById("loadingOverlay");
+    if (defaultOverlay && !defaultOverlay.classList.contains("hidden")) {
+      defaultOverlay.classList.add("hidden");
+    }
+  }, 50);
 
   const timer = setInterval(() => {
-    if (simPct < 82) {
+    if (simPct < 85) {
       simPct += Math.floor(Math.random() * 9) + 4;
-      if (simPct > 82) simPct = 82;
+      if (simPct > 85) simPct = 85;
       const stageMsg = simPct < 45
         ? "Mengambil data produksi & losses..."
-        : "Menyusun agregasi OEE seluruh divisi...";
+        : "Menyusun agregasi OEE divisi...";
       setLoadingProgress(simPct, stageMsg);
     }
-  }, 260);
+  }, 240);
 
   try {
-    // Panggil apiGet tanpa overlay gelap penuh karena sudah memakai progress bar persentase
     const res = await apiGet({
       action: "dashboard",
       divisi: currentAppState.activeDivisi
     });
 
     clearInterval(timer);
-    setLoadingProgress(92, "Merender grafik dan indikator KPI...");
+    clearInterval(keepCleanOverlay);
+    setLoadingProgress(94, "Merender grafik dan indikator KPI...");
 
     rawPayload = res.data;
 
@@ -651,10 +687,11 @@ async function loadDashboardPayloadWithProgress() {
     renderMonthlyChartOnly();
     renderLossesSectionOnly();
 
-    setLoadingProgress(100, "Data dashboard siap.");
+    setLoadingProgress(100, "Selesai!");
     hideLoadingProgress();
   } catch (err) {
     clearInterval(timer);
+    clearInterval(keepCleanOverlay);
     hideLoadingProgress();
     await showDialog({
       title: "Gagal Memuat Dashboard",
