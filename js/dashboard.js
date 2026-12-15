@@ -1,16 +1,49 @@
 import { apiGet, showDialog } from "./api.js";
 
 let currentAppState = null;
-let chartTrendInstance = null;
-let chartMachineInstance = null;
-let chartLossCatInstance = null;
-let chartTopActInstance = null;
+let chartDailyInstance = null;
+let chartWeeklyInstance = null;
+let chartMonthlyInstance = null;
+let chartBigLossesInstance = null;
+let chartKetLossesInstance = null;
 
-let activeTableTab = "records"; // "records" | "losses"
 let latestDashboardData = null;
+let selectedLossCategory = null; // Menyimpan kategori 8 Big Losses yang sedang diklik
+
+// Plugin ringan untuk menampilkan angka total menit tepat di atas setiap batang grafik
+const barValueLabelPlugin = {
+  id: "barValueLabelPlugin",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    chart.data.datasets.forEach((dataset, datasetIndex) => {
+      if (dataset.type && dataset.type !== "bar") return;
+      if (chart.config.type !== "bar" && !dataset.type) return;
+      if (dataset.hideBarLabel) return;
+
+      const meta = chart.getDatasetMeta(datasetIndex);
+      if (meta.hidden) return;
+
+      ctx.save();
+      ctx.font = "700 11px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = "#111827";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+
+      meta.data.forEach((bar, index) => {
+        const val = dataset.data[index];
+        if (val === null || val === undefined) return;
+        const formatted = Number(val).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+        ctx.fillText(formatted, bar.x, bar.y - 4);
+      });
+      ctx.restore();
+    });
+  }
+};
 
 export async function initDashboard(appState) {
   currentAppState = appState;
+  selectedLossCategory = null;
+
   const container = document.getElementById("tabDashboard");
   if (!container) return;
 
@@ -18,6 +51,79 @@ export async function initDashboard(appState) {
 
   container.innerHTML = `
     <style>
+      .db-div-hero-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+      .db-div-hero-card {
+        background: #18191D;
+        border: 1.5px solid #27272A;
+        border-radius: 14px;
+        padding: 18px 20px;
+        color: #FFFFFF;
+        cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease;
+      }
+      .db-div-hero-card:hover {
+        transform: translateY(-2px);
+        border-color: #F59E0B;
+      }
+      .db-div-hero-card.active-div-card {
+        border-color: #F59E0B;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+      }
+      .db-div-hero-label {
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #FBBF24;
+        margin-bottom: 6px;
+      }
+      .db-div-hero-val {
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1.1;
+        color: #FFFFFF;
+      }
+      .db-sub-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      @media (max-width: 1100px) {
+        .db-sub-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 600px) {
+        .db-sub-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .db-kpi-card {
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+        padding: 15px 16px;
+      }
+      .db-kpi-title {
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #6B7280;
+        margin-bottom: 6px;
+      }
+      .db-kpi-num {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #111827;
+        margin-bottom: 4px;
+      }
+      .db-kpi-desc {
+        font-size: 0.72rem;
+        color: #6B7280;
+      }
       .db-filter-bar {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -48,117 +154,51 @@ export async function initDashboard(appState) {
         border-radius: 9px;
         background: #FFFFFF;
       }
-      .db-filter-item select:focus, .db-search-input:focus {
-        outline: none;
-        border-color: #F59E0B;
-        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
-      }
-      .db-kpi-grid {
+      .db-trends-grid {
         display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 14px;
-        margin-bottom: 20px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 18px;
       }
-      @media (max-width: 1200px) {
-        .db-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      @media (max-width: 1150px) {
+        .db-trends-grid { grid-template-columns: 1fr; }
       }
-      @media (max-width: 640px) {
-        .db-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      }
-      .db-kpi-card {
-        background: #FFFFFF;
-        border: 1px solid #E5E7EB;
-        border-radius: 14px;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
-      .db-kpi-card.hero-oee {
-        background: #18191D;
-        border-color: #18191D;
-        color: #FFFFFF;
-      }
-      .db-kpi-title {
-        font-size: 0.76rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        color: #6B7280;
-        margin-bottom: 6px;
-      }
-      .hero-oee .db-kpi-title {
-        color: #FBBF24;
-      }
-      .db-kpi-num {
-        font-size: 1.65rem;
-        font-weight: 800;
-        line-height: 1.15;
-        color: #111827;
-        margin-bottom: 6px;
-      }
-      .hero-oee .db-kpi-num {
-        color: #FFFFFF;
-      }
-      .db-kpi-desc {
-        font-size: 0.73rem;
-        color: #6B7280;
-        line-height: 1.35;
-      }
-      .hero-oee .db-kpi-desc {
-        color: #D1D5DB;
-      }
-      .db-charts-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
-        margin-bottom: 20px;
-      }
-      @media (max-width: 960px) {
-        .db-charts-grid { grid-template-columns: 1fr; }
-      }
-      .chart-canvas-wrap {
+      .chart-canvas-sm {
         position: relative;
-        height: 290px;
+        height: 250px;
         width: 100%;
       }
-      .db-subtabs {
+      .chart-canvas-lg {
+        position: relative;
+        height: 300px;
+        width: 100%;
+      }
+      .active-cat-pill {
         display: inline-flex;
-        background: #F3F4F6;
-        padding: 4px;
-        border-radius: 10px;
-        gap: 4px;
-      }
-      .db-subtab-btn {
-        border: none;
-        background: transparent;
-        padding: 7px 14px;
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: #4B5563;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: all 0.15s;
-      }
-      .db-subtab-btn.active {
-        background: #18191D;
-        color: #FFFFFF;
+        align-items: center;
+        gap: 8px;
+        background: #FEF3C7;
+        color: #92400E;
+        border: 1px solid #F59E0B;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 800;
       }
       .db-table-wrap {
         overflow-x: auto;
         border: 1px solid #E5E7EB;
         border-radius: 10px;
-        margin-top: 14px;
+        margin-top: 12px;
       }
       .db-data-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 760px;
-        font-size: 0.84rem;
+        font-size: 0.85rem;
       }
       .db-data-table th {
         background: #F9FAFB;
-        padding: 10px 12px;
+        padding: 10px 14px;
         text-align: left;
         font-size: 0.75rem;
         font-weight: 800;
@@ -167,46 +207,66 @@ export async function initDashboard(appState) {
         border-bottom: 1px solid #E5E7EB;
       }
       .db-data-table td {
-        padding: 9px 12px;
+        padding: 10px 14px;
         border-bottom: 1px solid #F3F4F6;
         color: #111827;
-        font-weight: 500;
       }
       .db-data-table tr:hover td {
         background: #FFFBEB;
       }
-      .badge-metric {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        background: #F3F4F6;
-        color: #111827;
-      }
       .badge-loss-cat {
         display: inline-block;
-        padding: 3px 8px;
+        padding: 3px 9px;
         border-radius: 6px;
         font-size: 0.74rem;
         font-weight: 800;
-        background: #FEF3C7;
-        color: #92400E;
+        background: #18191D;
+        color: #FBBF24;
       }
     </style>
 
-    <!-- HEADER DASHBOARD -->
+    <!-- HEADER -->
     <div class="page-header-row">
       <div>
         <h1 class="page-title">Dashboard OEE — Divisi ${divNama}</h1>
-        <p class="page-subtitle">Evaluasi efektivitas mesin (OEE = VOT/LT), rasio waktu, dan pareto downtime produksi.</p>
+        <p class="page-subtitle">Monitoring efektivitas produksi dan analisis 8 Big Losses.</p>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button type="button" id="btnRefreshDb" class="btn btn-amber">Muat Ulang Data</button>
+      <button type="button" id="btnRefreshDb" class="btn btn-amber">Muat Ulang Data</button>
+    </div>
+
+    <!-- BARIS 1: OVERALL OEE PER DIVISI (TANPA KETERANGAN DI BAWAHNYA) -->
+    <div id="divHeroCardsContainer" class="db-div-hero-grid"></div>
+
+    <!-- BARIS 2: 5 KARTU METRIK DETAIL DIVISI -->
+    <div class="db-sub-kpi-grid">
+      <div class="db-kpi-card">
+        <div class="db-kpi-title">Availability (AR)</div>
+        <div class="db-kpi-num" id="dbValAr">0%</div>
+        <div class="db-kpi-desc">OT / LT</div>
+      </div>
+      <div class="db-kpi-card">
+        <div class="db-kpi-title">Performance (PR)</div>
+        <div class="db-kpi-num" id="dbValPr">0%</div>
+        <div class="db-kpi-desc">NOT / OT</div>
+      </div>
+      <div class="db-kpi-card">
+        <div class="db-kpi-title">Quality (QR)</div>
+        <div class="db-kpi-num" id="dbValQr">0%</div>
+        <div class="db-kpi-desc">VOT / NOT</div>
+      </div>
+      <div class="db-kpi-card">
+        <div class="db-kpi-title">Total Output</div>
+        <div class="db-kpi-num" id="dbValOutput">0 kg</div>
+        <div class="db-kpi-desc">Akumulasi produksi</div>
+      </div>
+      <div class="db-kpi-card">
+        <div class="db-kpi-title">Total Waste</div>
+        <div class="db-kpi-num" id="dbValWaste">0 kg</div>
+        <div class="db-kpi-desc">Akumulasi residu</div>
       </div>
     </div>
 
-    <!-- BAR FILTER INTERAKTIF -->
+    <!-- BAR FILTER -->
     <div class="card" style="margin-bottom:18px;">
       <div class="db-filter-bar">
         <div class="db-filter-item">
@@ -240,97 +300,69 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- 6 KARTU KPI UTAMA -->
-    <div class="db-kpi-grid">
-      <div class="db-kpi-card hero-oee">
-        <div class="db-kpi-title">Total OEE</div>
-        <div class="db-kpi-num" id="dbValOee">0%</div>
-        <div class="db-kpi-desc">VOT / LT — Efektivitas mesin</div>
-      </div>
-      <div class="db-kpi-card">
-        <div class="db-kpi-title">Availability (AR)</div>
-        <div class="db-kpi-num" id="dbValAr">0%</div>
-        <div class="db-kpi-desc">OT / LT — Kelancaran operasi</div>
-      </div>
-      <div class="db-kpi-card">
-        <div class="db-kpi-title">Performance (PR)</div>
-        <div class="db-kpi-num" id="dbValPr">0%</div>
-        <div class="db-kpi-desc">NOT / OT — Kecepatan optimal</div>
-      </div>
-      <div class="db-kpi-card">
-        <div class="db-kpi-title">Quality (QR)</div>
-        <div class="db-kpi-num" id="dbValQr">0%</div>
-        <div class="db-kpi-desc">VOT / NOT — Produk bagus vs waste</div>
-      </div>
-      <div class="db-kpi-card">
-        <div class="db-kpi-title">Total Output</div>
-        <div class="db-kpi-num" id="dbValOutput">0 kg</div>
-        <div class="db-kpi-desc" id="dbMetaRecords">0 catatan produksi</div>
-      </div>
-      <div class="db-kpi-card">
-        <div class="db-kpi-title">Total Waste</div>
-        <div class="db-kpi-num" id="dbValWaste">0 kg</div>
-        <div class="db-kpi-desc" id="dbMetaTime">LT: 0 mnt | VOT: 0 mnt</div>
-      </div>
-    </div>
-
-    <!-- BARIS GRAFIK 1: TREN HARIAN & KOMPARASI MESIN -->
-    <div class="db-charts-grid">
+    <!-- BARIS 3: 3 GRAFIK TREN (HARIAN, MINGGUAN, BULANAN — OEE & OUTPUT SAJA) -->
+    <div class="db-trends-grid">
       <div class="card">
         <div class="card-header-flex">
-          <h2 class="card-title">Tren Harian OEE, AR, PR, QR (%)</h2>
+          <h2 class="card-title">Tren Harian (OEE & Output)</h2>
         </div>
-        <div class="chart-canvas-wrap">
-          <canvas id="chartOeeTrend"></canvas>
+        <div class="chart-canvas-sm">
+          <canvas id="chartTrendDaily"></canvas>
         </div>
       </div>
       <div class="card">
         <div class="card-header-flex">
-          <h2 class="card-title">Performa OEE (%) & Output (kg) per Mesin</h2>
+          <h2 class="card-title">Tren Mingguan (OEE & Output)</h2>
         </div>
-        <div class="chart-canvas-wrap">
-          <canvas id="chartMachineComp"></canvas>
+        <div class="chart-canvas-sm">
+          <canvas id="chartTrendWeekly"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header-flex">
+          <h2 class="card-title">Tren Bulanan (OEE & Output)</h2>
+        </div>
+        <div class="chart-canvas-sm">
+          <canvas id="chartTrendMonthly"></canvas>
         </div>
       </div>
     </div>
 
-    <!-- BARIS GRAFIK 2: PARETO KATEGORI LOSS & TOP 10 AKTIVITAS LOSS -->
-    <div class="db-charts-grid">
-      <div class="card">
-        <div class="card-header-flex">
-          <h2 class="card-title">Pareto Kategori Losses (Menit)</h2>
+    <!-- BARIS 4: 8 BIG LOSSES (KLIK BATANG UNTUK FILTER BAWAH) -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header-flex" style="flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 class="card-title">8 Big Losses — Total Menit menurut Tipe Losses</h2>
+          <p style="font-size:0.78rem; color:#6B7280; margin:2px 0 0;">Klik salah satu batang kategori loss untuk menyaring rincian keterangan di bawah.</p>
         </div>
-        <div class="chart-canvas-wrap">
-          <canvas id="chartLossCategory"></canvas>
+        <div id="selectedLossBadgeWrap" class="hidden" style="display:flex; align-items:center; gap:8px;">
+          <span class="active-cat-pill" id="selectedLossBadgeText">Filter: -</span>
+          <button type="button" id="btnClearLossCategory" class="btn btn-soft" style="min-height:32px; padding:2px 12px; font-size:0.78rem;">Tampilkan Semua</button>
         </div>
       </div>
-      <div class="card">
-        <div class="card-header-flex">
-          <h2 class="card-title">Top 10 Keterangan Kegiatan Loss (Menit)</h2>
-        </div>
-        <div class="chart-canvas-wrap">
-          <canvas id="chartTopActivities"></canvas>
-        </div>
+      <div class="chart-canvas-lg">
+        <canvas id="chartEightBigLosses"></canvas>
       </div>
     </div>
 
-    <!-- TABEL RINCIAN DATA & EXPORT CSV -->
+    <!-- BARIS 5: TOTAL MENIT MENURUT KETERANGAN & TABEL RINCIAN ALOKASI -->
     <div class="card" style="margin-bottom:40px;">
-      <div class="card-header-flex" style="flex-wrap:wrap; gap:12px;">
-        <div class="db-subtabs">
-          <button type="button" class="db-subtab-btn active" data-subtab="records">Riwayat Performa Produksi</button>
-          <button type="button" class="db-subtab-btn" data-subtab="losses">Detail Log Losses</button>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <input type="text" id="dbTableSearch" class="db-search-input" placeholder="Cari produk, mesin, atau keterangan..." style="width:250px;">
-          <button type="button" id="btnExportCsv" class="btn btn-dark" style="height:40px;">Export CSV</button>
+      <div class="card-header-flex" style="flex-wrap:wrap; gap:10px;">
+        <h2 class="card-title" id="ketChartTitle">Total Menit menurut Keterangan Losses (Semua Kategori)</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" id="dbKetSearch" class="db-search-input" placeholder="Cari keterangan loss..." style="width:230px;">
+          <button type="button" id="btnExportLossCsv" class="btn btn-dark" style="height:40px;">Export CSV</button>
         </div>
       </div>
-      <div class="db-table-wrap" id="dbTableContainer"></div>
+
+      <div class="chart-canvas-lg" style="margin-bottom:18px;">
+        <canvas id="chartKetLosses"></canvas>
+      </div>
+
+      <div class="db-table-wrap" id="dbLossKetTableWrap"></div>
     </div>
   `;
 
-  // Event listeners filter
   ["fltBulan", "fltWeek", "fltArea", "fltMesin", "fltShift"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", () => fetchAndRenderDashboard(false));
   });
@@ -340,23 +372,21 @@ export async function initDashboard(appState) {
       const el = document.getElementById(id);
       if (el) el.value = "ALL";
     });
+    selectedLossCategory = null;
+    updateSelectedCategoryUI();
     fetchAndRenderDashboard(false);
   });
 
   document.getElementById("btnRefreshDb")?.addEventListener("click", () => fetchAndRenderDashboard(true));
 
-  // Sub-tab tabel
-  container.querySelectorAll(".db-subtab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      container.querySelectorAll(".db-subtab-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeTableTab = btn.dataset.subtab;
-      renderActiveTable();
-    });
+  document.getElementById("btnClearLossCategory")?.addEventListener("click", () => {
+    selectedLossCategory = null;
+    updateSelectedCategoryUI();
+    renderKeteranganSection();
   });
 
-  document.getElementById("dbTableSearch")?.addEventListener("input", renderActiveTable);
-  document.getElementById("btnExportCsv")?.addEventListener("click", exportCurrentTableCsv);
+  document.getElementById("dbKetSearch")?.addEventListener("input", renderKeteranganSection);
+  document.getElementById("btnExportLossCsv")?.addEventListener("click", exportLossKeteranganCsv);
 
   await fetchAndRenderDashboard(true);
 }
@@ -399,9 +429,12 @@ async function fetchAndRenderDashboard(populateOptions) {
       }
     }
 
-    renderKpiCards(latestDashboardData.summary);
-    renderCharts(latestDashboardData);
-    renderActiveTable();
+    renderDivisionHeroCards(latestDashboardData.divisionCards || []);
+    renderSubKpiCards(latestDashboardData.summary);
+    renderTrendCharts(latestDashboardData);
+    renderEightBigLossesChart(latestDashboardData.eightBigLosses || []);
+    updateSelectedCategoryUI();
+    renderKeteranganSection();
   } catch (err) {
     await showDialog({
       title: "Gagal Memuat Dashboard",
@@ -431,306 +464,315 @@ function formatNumID(num, decimals = 1) {
   });
 }
 
-function renderKpiCards(summary) {
+// Kartu Overall OEE paling atas (tanpa keterangan di bawah angkanya)
+function renderDivisionHeroCards(cards) {
+  const wrap = document.getElementById("divHeroCardsContainer");
+  if (!wrap) return;
+
+  wrap.innerHTML = cards.map((c) => {
+    const isActive = c.kode === currentAppState.activeDivisi;
+    return `
+      <div class="db-div-hero-card ${isActive ? "active-div-card" : ""}" data-div-kode="${c.kode}">
+        <div class="db-div-hero-label">OVERALL OEE — ${c.nama}</div>
+        <div class="db-div-hero-val">${formatNumID(c.oee, 2)}%</div>
+      </div>
+    `;
+  }).join("");
+
+  // Jika SUPER_ADMIN mengklik kartu divisi lain, langsung pindah divisi aktif
+  if (latestDashboardData?.isSuperAdmin) {
+    wrap.querySelectorAll(".db-div-hero-card").forEach((cardEl) => {
+      cardEl.addEventListener("click", () => {
+        const targetKode = cardEl.dataset.divKode;
+        const divSelector = document.getElementById("divisionSelector");
+        if (divSelector && targetKode && targetKode !== currentAppState.activeDivisi) {
+          divSelector.value = targetKode;
+          divSelector.dispatchEvent(new Event("change"));
+        }
+      });
+    });
+  }
+}
+
+function renderSubKpiCards(summary) {
   if (!summary) return;
-  document.getElementById("dbValOee").textContent = `${formatNumID(summary.oee, 2)}%`;
   document.getElementById("dbValAr").textContent = `${formatNumID(summary.availability, 2)}%`;
   document.getElementById("dbValPr").textContent = `${formatNumID(summary.performance, 2)}%`;
   document.getElementById("dbValQr").textContent = `${formatNumID(summary.quality, 2)}%`;
   document.getElementById("dbValOutput").textContent = `${formatNumID(summary.totalOutput, 1)} kg`;
   document.getElementById("dbValWaste").textContent = `${formatNumID(summary.totalWaste, 1)} kg`;
-  document.getElementById("dbMetaRecords").textContent = `${summary.recordCount} catatan produksi`;
-  document.getElementById("dbMetaTime").textContent = `LT: ${summary.totalLoadingTime} mnt | VOT: ${summary.totalValueOperatingTime} mnt`;
 }
 
-function renderCharts(data) {
+function buildOeeOutputTrendChart(canvasId, oldInstance, dataPoints) {
+  const ctx = document.getElementById(canvasId)?.getContext("2d");
+  if (!ctx) return null;
+  if (oldInstance) oldInstance.destroy();
+
+  return new Chart(ctx, {
+    data: {
+      labels: dataPoints.map((d) => d.label),
+      datasets: [
+        {
+          type: "line",
+          label: "OEE (%)",
+          data: dataPoints.map((d) => d.oee),
+          borderColor: "#18191D",
+          backgroundColor: "#18191D",
+          borderWidth: 2.5,
+          tension: 0.25,
+          yAxisID: "y"
+        },
+        {
+          type: "bar",
+          label: "Output (kg)",
+          data: dataPoints.map((d) => d.output),
+          backgroundColor: "rgba(245, 158, 11, 0.78)",
+          borderRadius: 5,
+          hideBarLabel: true,
+          yAxisID: "y1"
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        y: {
+          type: "linear",
+          position: "left",
+          beginAtZero: true,
+          suggestedMax: 100,
+          title: { display: true, text: "OEE (%)" }
+        },
+        y1: {
+          type: "linear",
+          position: "right",
+          beginAtZero: true,
+          grid: { drawOnChartArea: false },
+          title: { display: true, text: "Output (kg)" }
+        }
+      }
+    }
+  });
+}
+
+function renderTrendCharts(data) {
   if (typeof Chart === "undefined" || !data) return;
+  chartDailyInstance = buildOeeOutputTrendChart("chartTrendDaily", chartDailyInstance, data.trendDaily || []);
+  chartWeeklyInstance = buildOeeOutputTrendChart("chartTrendWeekly", chartWeeklyInstance, data.trendWeekly || []);
+  chartMonthlyInstance = buildOeeOutputTrendChart("chartTrendMonthly", chartMonthlyInstance, data.trendMonthly || []);
+}
 
-  // 1. Grafik Tren Harian
-  const ctxTrend = document.getElementById("chartOeeTrend")?.getContext("2d");
-  if (ctxTrend) {
-    if (chartTrendInstance) chartTrendInstance.destroy();
-    const trend = data.trend || [];
-    chartTrendInstance = new Chart(ctxTrend, {
-      type: "line",
-      data: {
-        labels: trend.map((t) => t.tanggal),
-        datasets: [
-          {
-            label: "OEE (%)",
-            data: trend.map((t) => t.oee),
-            borderColor: "#18191D",
-            backgroundColor: "rgba(24, 25, 29, 0.1)",
-            borderWidth: 2.8,
-            tension: 0.25,
-            fill: true
-          },
-          {
-            label: "AR (%)",
-            data: trend.map((t) => t.ar),
-            borderColor: "#0EA5E9",
-            borderWidth: 2,
-            tension: 0.25
-          },
-          {
-            label: "PR (%)",
-            data: trend.map((t) => t.pr),
-            borderColor: "#F59E0B",
-            borderWidth: 2,
-            tension: 0.25
-          },
-          {
-            label: "QR (%)",
-            data: trend.map((t) => t.qr),
-            borderColor: "#10B981",
-            borderWidth: 2,
-            tension: 0.25
-          }
-        ]
+function renderEightBigLossesChart(bigLosses) {
+  const ctx = document.getElementById("chartEightBigLosses")?.getContext("2d");
+  if (!ctx) return;
+  if (chartBigLossesInstance) chartBigLossesInstance.destroy();
+
+  const labels = bigLosses.map((item) => item.kategori);
+  const values = bigLosses.map((item) => item.menit);
+
+  chartBigLossesInstance = new Chart(ctx, {
+    type: "bar",
+    plugins: [barValueLabelPlugin],
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Total Menit",
+          data: values,
+          backgroundColor: labels.map((cat) =>
+            selectedLossCategory && selectedLossCategory !== cat
+              ? "rgba(59, 130, 246, 0.28)"
+              : "#3B82F6"
+          ),
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (event, elements) => {
+        if (!elements || elements.length === 0) return;
+        const idx = elements[0].index;
+        const clickedCat = labels[idx];
+        // Toggle: klik lagi untuk melepas filter
+        selectedLossCategory = (selectedLossCategory === clickedCat) ? null : clickedCat;
+        updateSelectedCategoryUI();
+        renderEightBigLossesChart(bigLosses);
+        renderKeteranganSection();
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        scales: {
-          y: { beginAtZero: true, suggestedMax: 100 }
+      plugins: {
+        legend: { display: false }
+      },
+      layout: {
+        padding: { top: 24 }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: "Menit" }
         }
       }
-    });
-  }
+    }
+  });
+}
 
-  // 2. Grafik Komparasi Mesin
-  const ctxMachine = document.getElementById("chartMachineComp")?.getContext("2d");
-  if (ctxMachine) {
-    if (chartMachineInstance) chartMachineInstance.destroy();
-    const machines = data.machineComparison || [];
-    chartMachineInstance = new Chart(ctxMachine, {
-      type: "bar",
-      data: {
-        labels: machines.map((m) => m.mesin),
-        datasets: [
-          {
-            label: "OEE (%)",
-            data: machines.map((m) => m.oee),
-            backgroundColor: "#F59E0B",
-            borderRadius: 6,
-            yAxisID: "y"
-          },
-          {
-            label: "Output (kg)",
-            data: machines.map((m) => m.output),
-            backgroundColor: "#18191D",
-            borderRadius: 6,
-            yAxisID: "y1"
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            type: "linear",
-            position: "left",
-            beginAtZero: true,
-            suggestedMax: 100,
-            title: { display: true, text: "OEE (%)" }
-          },
-          y1: {
-            type: "linear",
-            position: "right",
-            beginAtZero: true,
-            grid: { drawOnChartArea: false },
-            title: { display: true, text: "Output (kg)" }
-          }
-        }
-      }
-    });
-  }
+function updateSelectedCategoryUI() {
+  const wrap = document.getElementById("selectedLossBadgeWrap");
+  const badgeText = document.getElementById("selectedLossBadgeText");
+  const titleEl = document.getElementById("ketChartTitle");
 
-  // 3. Pareto Kategori Losses
-  const ctxLossCat = document.getElementById("chartLossCategory")?.getContext("2d");
-  if (ctxLossCat) {
-    if (chartLossCatInstance) chartLossCatInstance.destroy();
-    const losses = data.losses || [];
-    chartLossCatInstance = new Chart(ctxLossCat, {
-      type: "bar",
-      data: {
-        labels: losses.map((l) => l.kategori),
-        datasets: [
-          {
-            label: "Durasi Loss (Menit)",
-            data: losses.map((l) => l.menit),
-            backgroundColor: "#DC2626",
-            borderRadius: 6
-          }
-        ]
-      },
-      options: {
-        indexAxis: "y",
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { x: { beginAtZero: true } }
-      }
-    });
-  }
+  if (!wrap || !badgeText || !titleEl) return;
 
-  // 4. Top 10 Keterangan Kegiatan Loss
-  const ctxTopAct = document.getElementById("chartTopActivities")?.getContext("2d");
-  if (ctxTopAct) {
-    if (chartTopActInstance) chartTopActInstance.destroy();
-    const acts = data.topActivities || [];
-    chartTopActInstance = new Chart(ctxTopAct, {
+  if (selectedLossCategory) {
+    wrap.classList.remove("hidden");
+    wrap.style.display = "flex";
+    badgeText.textContent = `Kategori Aktif: ${selectedLossCategory}`;
+    titleEl.textContent = `Total Menit menurut Keterangan — ${selectedLossCategory}`;
+  } else {
+    wrap.classList.add("hidden");
+    wrap.style.display = "none";
+    titleEl.textContent = "Total Menit menurut Keterangan Losses (Semua Kategori)";
+  }
+}
+
+function getFilteredKeteranganRows() {
+  if (!latestDashboardData) return [];
+  const allRows = latestDashboardData.lossKeteranganList || [];
+  const searchQuery = (document.getElementById("dbKetSearch")?.value || "").trim().toLowerCase();
+
+  return allRows.filter((row) => {
+    if (selectedLossCategory && row.kategori !== selectedLossCategory) return false;
+    if (searchQuery && !row.keterangan.toLowerCase().includes(searchQuery) && !row.kategori.toLowerCase().includes(searchQuery)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function renderKeteranganSection() {
+  const filteredRows = getFilteredKeteranganRows();
+
+  // 1. Render Grafik Batang Total Menit menurut Keterangan (Top 18 + Lainnya seperti Looker Studio)
+  const ctxKet = document.getElementById("chartKetLosses")?.getContext("2d");
+  if (ctxKet) {
+    if (chartKetLossesInstance) chartKetLossesInstance.destroy();
+
+    // Gabungkan keterangan yang sama jika "Semua Kategori" aktif
+    const mergedMap = {};
+    filteredRows.forEach((r) => {
+      mergedMap[r.keterangan] = (mergedMap[r.keterangan] || 0) + r.menit;
+    });
+    const sortedKet = Object.entries(mergedMap)
+      .map(([keterangan, menit]) => ({ keterangan, menit: Number(menit.toFixed(2)) }))
+      .sort((a, b) => b.menit - a.menit);
+
+    let chartItems = sortedKet.slice(0, 18);
+    if (sortedKet.length > 18) {
+      const lainnyaSum = sortedKet.slice(18).reduce((acc, cur) => acc + cur.menit, 0);
+      chartItems.push({ keterangan: "Lainnya", menit: Number(lainnyaSum.toFixed(2)) });
+    }
+
+    chartKetLossesInstance = new Chart(ctxKet, {
       type: "bar",
+      plugins: [barValueLabelPlugin],
       data: {
-        labels: acts.map((a) => a.keterangan),
+        labels: chartItems.map((i) => i.keterangan),
         datasets: [
           {
             label: "Total Menit",
-            data: acts.map((a) => a.menit),
-            backgroundColor: "#2563EB",
-            borderRadius: 6
+            data: chartItems.map((i) => i.menit),
+            backgroundColor: chartItems.map((i) => (i.keterangan === "Lainnya" ? "#CBD5E1" : "#3B82F6")),
+            borderRadius: 5
           }
         ]
       },
       options: {
-        indexAxis: "y",
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
-        scales: { x: { beginAtZero: true } }
+        layout: { padding: { top: 24 } },
+        scales: {
+          x: {
+            ticks: { maxRotation: 40, minRotation: 25, font: { size: 11 } }
+          },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: "Menit" }
+          }
+        }
       }
     });
   }
-}
 
-function renderActiveTable() {
-  const wrap = document.getElementById("dbTableContainer");
-  if (!wrap || !latestDashboardData) return;
+  // 2. Render Tabel Rincian Alokasi Waktu & Keterangan Losses
+  const tableWrap = document.getElementById("dbLossKetTableWrap");
+  if (!tableWrap) return;
 
-  const query = (document.getElementById("dbTableSearch")?.value || "").trim().toLowerCase();
+  if (filteredRows.length === 0) {
+    tableWrap.innerHTML = `<div style="padding:24px; text-align:center; color:#6B7280; font-weight:600;">Tidak ada data keterangan loss untuk kategori/filter ini.</div>`;
+    return;
+  }
 
-  if (activeTableTab === "records") {
-    const rows = (latestDashboardData.records || []).filter((r) =>
-      !query ||
-      r.tanggal.toLowerCase().includes(query) ||
-      r.area.toLowerCase().includes(query) ||
-      r.mesin.toLowerCase().includes(query) ||
-      r.produk.toLowerCase().includes(query)
-    );
+  const totalMenitFiltered = filteredRows.reduce((sum, r) => sum + r.menit, 0);
 
-    if (rows.length === 0) {
-      wrap.innerHTML = `<div style="padding:24px; text-align:center; color:#6B7280; font-weight:600;">Tidak ada data performa produksi yang sesuai filter.</div>`;
-      return;
-    }
-
-    wrap.innerHTML = `
-      <table class="db-data-table">
-        <thead>
-          <tr>
-            <th>Tanggal</th>
-            <th>Week</th>
-            <th>Area</th>
-            <th>Mesin</th>
-            <th>Shift</th>
-            <th>Produk</th>
-            <th>Output (kg)</th>
-            <th>OEE</th>
-            <th>AR</th>
-            <th>PR</th>
-            <th>QR</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map((r) => `
+  tableWrap.innerHTML = `
+    <table class="db-data-table">
+      <thead>
+        <tr>
+          <th style="width:52px;">No</th>
+          <th style="width:170px;">Tipe Losses</th>
+          <th>Keterangan Kegiatan</th>
+          <th style="width:130px; text-align:right;">Frekuensi</th>
+          <th style="width:160px; text-align:right;">Total Menit</th>
+          <th style="width:120px; text-align:right;">Proporsi</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filteredRows.map((r, idx) => {
+          const pct = totalMenitFiltered > 0 ? (r.menit / totalMenitFiltered) * 100 : 0;
+          return `
             <tr>
-              <td>${r.tanggal}</td>
-              <td>${r.week}</td>
-              <td>${r.area}</td>
-              <td><strong>${r.mesin}</strong></td>
-              <td>Shift ${r.shift}</td>
-              <td>${r.produk}</td>
-              <td>${formatNumID(r.output, 1)}</td>
-              <td><span class="badge-metric" style="background:#18191D; color:#FBBF24;">${formatNumID(r.oee, 1)}%</span></td>
-              <td><span class="badge-metric">${formatNumID(r.ar, 1)}%</span></td>
-              <td><span class="badge-metric">${formatNumID(r.pr, 1)}%</span></td>
-              <td><span class="badge-metric">${formatNumID(r.qr, 1)}%</span></td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    `;
-  } else {
-    const rows = (latestDashboardData.lossDetails || []).filter((r) =>
-      !query ||
-      r.tanggal.toLowerCase().includes(query) ||
-      r.mesin.toLowerCase().includes(query) ||
-      r.produk.toLowerCase().includes(query) ||
-      r.kategori.toLowerCase().includes(query) ||
-      r.keterangan.toLowerCase().includes(query)
-    );
-
-    if (rows.length === 0) {
-      wrap.innerHTML = `<div style="padding:24px; text-align:center; color:#6B7280; font-weight:600;">Tidak ada catatan losses yang sesuai filter.</div>`;
-      return;
-    }
-
-    wrap.innerHTML = `
-      <table class="db-data-table">
-        <thead>
-          <tr>
-            <th>Tanggal</th>
-            <th>Area</th>
-            <th>Mesin</th>
-            <th>Shift</th>
-            <th>Produk</th>
-            <th>Tipe Loss</th>
-            <th>Keterangan Kegiatan</th>
-            <th>Durasi</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map((r) => `
-            <tr>
-              <td>${r.tanggal}</td>
-              <td>${r.area}</td>
-              <td><strong>${r.mesin}</strong></td>
-              <td>Shift ${r.shift}</td>
-              <td>${r.produk}</td>
+              <td>${idx + 1}</td>
               <td><span class="badge-loss-cat">${r.kategori}</span></td>
-              <td>${r.keterangan}</td>
-              <td><strong>${r.menit} mnt</strong></td>
+              <td><strong>${r.keterangan}</strong></td>
+              <td style="text-align:right;">${r.frekuensi}x</td>
+              <td style="text-align:right;"><strong>${formatNumID(r.menit, r.menit % 1 === 0 ? 0 : 2)} mnt</strong></td>
+              <td style="text-align:right;">${formatNumID(pct, 1)}%</td>
             </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    `;
-  }
+          `;
+        }).join("")}
+      </tbody>
+      <tfoot>
+        <tr style="background:#F9FAFB; font-weight:800;">
+          <td colspan="4" style="text-align:right;">TOTAL ALOKASI WAKTU</td>
+          <td style="text-align:right; color:#DC2626;">${formatNumID(totalMenitFiltered, totalMenitFiltered % 1 === 0 ? 0 : 2)} mnt</td>
+          <td style="text-align:right;">100,0%</td>
+        </tr>
+      </tfoot>
+    </table>
+  `;
 }
 
-function exportCurrentTableCsv() {
-  if (!latestDashboardData) return;
+function exportLossKeteranganCsv() {
+  const rows = getFilteredKeteranganRows();
+  if (!rows.length) return;
+
   const divCode = currentAppState.activeDivisi || "OEE";
-  let csvRows = [];
-  let filename = "";
+  const catSuffix = selectedLossCategory ? `_${selectedLossCategory.replace(/\s+/g, "_")}` : "";
+  const filename = `8_Big_Losses_${divCode}${catSuffix}.csv`;
 
-  if (activeTableTab === "records") {
-    filename = `OEE_Performa_${divCode}.csv`;
-    csvRows.push(["Tanggal", "Bulan", "Week", "Area", "Mesin", "Shift", "Produk", "Output (kg)", "OEE (%)", "AR (%)", "PR (%)", "QR (%)"].join(","));
-    (latestDashboardData.records || []).forEach((r) => {
-      csvRows.push([r.tanggal, r.bulan, r.week, r.area, r.mesin, r.shift, r.produk, r.output, r.oee, r.ar, r.pr, r.qr].join(","));
-    });
-  } else {
-    filename = `OEE_Losses_${divCode}.csv`;
-    csvRows.push(["Tanggal", "Area", "Mesin", "Shift", "Produk", "Kategori", "Keterangan", "Durasi (Menit)"].join(","));
-    (latestDashboardData.lossDetails || []).forEach((r) => {
-      const safeKet = `"${String(r.keterangan || "").replace(/"/g, '""')}"`;
-      csvRows.push([r.tanggal, r.area, r.mesin, r.shift, r.produk, r.kategori, safeKet, r.menit].join(","));
-    });
-  }
+  const csvLines = [
+    ["Tipe Losses", "Keterangan Kegiatan", "Frekuensi", "Total Menit"].join(",")
+  ];
+  rows.forEach((r) => {
+    const safeKet = `"${String(r.keterangan || "").replace(/"/g, '""')}"`;
+    csvLines.push([r.kategori, safeKet, r.frekuensi, r.menit].join(","));
+  });
 
-  const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
