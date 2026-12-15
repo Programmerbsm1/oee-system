@@ -27,6 +27,7 @@ const BULAN_URUTAN = [
   "JUL", "AGU", "SEP", "OKT", "NOV", "DES"
 ];
 
+// Plugin label angka: OEE (%) di atas titik garis, Output (kg) di pangkal bawah batang (anti tabrakan)
 const dataLabelsPlugin = {
   id: "dataLabelsPlugin",
   afterDatasetsDraw(chart) {
@@ -38,7 +39,8 @@ const dataLabelsPlugin = {
       if (meta.hidden) return;
 
       const isLine = dataset.type === "line";
-      const isBar = dataset.type === "bar" || (!dataset.type && chart.config.type === "bar");
+      const isComboBar = dataset.type === "bar";
+      const isSingleBar = !dataset.type && chart.config.type === "bar";
 
       meta.data.forEach((el, index) => {
         const rawVal = dataset.data[index];
@@ -56,7 +58,7 @@ const dataLabelsPlugin = {
           const boxW = textW + padX * 2;
           const boxH = 16;
           const boxX = el.x - boxW / 2;
-          const boxY = Math.max(4, el.y - boxH - 7);
+          const boxY = Math.max(4, el.y - boxH - 8);
 
           ctx.fillStyle = "#18191D";
           ctx.beginPath();
@@ -71,20 +73,22 @@ const dataLabelsPlugin = {
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(formatted, el.x, boxY + boxH / 2);
-        } else if (isBar) {
-          ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
-          ctx.textAlign = "center";
-          if (dataset.type === "bar") {
-            if (el.height > 20) {
-              ctx.fillStyle = "#18191D";
-              ctx.textBaseline = "top";
-              ctx.fillText(formatted, el.x, el.y + 5);
-            }
-          } else {
-            ctx.fillStyle = "#111827";
+        } else if (isComboBar) {
+          // Taruh di pangkal bawah batang (di atas sumbu X) agar tidak pernah bertabrakan dengan titik garis OEE
+          if (el.height > 18) {
+            ctx.font = "800 10.5px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillStyle = "#18191D";
+            ctx.textAlign = "center";
             ctx.textBaseline = "bottom";
-            ctx.fillText(formatted, el.x, el.y - 4);
+            ctx.fillText(formatted, el.x, el.base - 7);
           }
+        } else if (isSingleBar) {
+          // Grafik batang tunggal (8 Big Losses & Keterangan Losses)
+          ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillStyle = "#111827";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(formatted, el.x, el.y - 4);
         }
       });
     });
@@ -216,7 +220,7 @@ export async function initDashboard(appState) {
       }
       .db-loader-dialog {
         width: 100%;
-        max-width: 440px;
+        max-width: 420px;
         background: #18191D;
         color: #FFFFFF;
         border-radius: 16px;
@@ -234,10 +238,9 @@ export async function initDashboard(appState) {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.6px;
+        font-weight: 800;
+        letter-spacing: 0.7px;
         text-transform: uppercase;
         color: #FBBF24;
         background: rgba(245, 158, 11, 0.12);
@@ -252,16 +255,6 @@ export async function initDashboard(appState) {
         background: #FBBF24;
         animation: dbPulseDot 1s infinite ease-in-out;
       }
-      .db-elapsed-pill {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.76rem;
-        font-weight: 700;
-        color: #9CA3AF;
-        background: #25272E;
-        padding: 3px 9px;
-        border-radius: 6px;
-        font-variant-numeric: tabular-nums;
-      }
       .db-loader-main {
         display: flex;
         justify-content: space-between;
@@ -270,15 +263,13 @@ export async function initDashboard(appState) {
         margin-bottom: 10px;
       }
       .db-loader-stage {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         font-weight: 600;
-        color: #F3F4F6;
+        color: #E5E7EB;
       }
       .db-loader-pct {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         color: #FBBF24;
-        font-size: 1.2rem;
+        font-size: 1.18rem;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
       }
@@ -496,7 +487,7 @@ export async function initDashboard(appState) {
       }
       .chart-canvas-wide {
         position: relative;
-        height: 300px;
+        height: 305px;
         width: 100%;
       }
       .active-cat-pill {
@@ -512,7 +503,7 @@ export async function initDashboard(appState) {
       }
       @media (max-width: 640px) {
         .db-section-box { padding: 14px; }
-        .chart-canvas-wide { height: 260px; }
+        .chart-canvas-wide { height: 265px; }
         .btn-sync-pro { width: 100%; }
       }
     </style>
@@ -533,18 +524,17 @@ export async function initDashboard(appState) {
       </button>
     </div>
 
-    <!-- MODAL LOADING TENGAH LAYAR (BACKDROP BLUR + TELEMETRY PRO) -->
+    <!-- MODAL LOADING TENGAH LAYAR (BACKDROP BLUR + PROGRESS BAR) -->
     <div id="dbProgressBox" class="db-modal-backdrop hidden">
       <div class="db-loader-dialog">
         <div class="db-loader-header">
           <span class="db-loader-badge">
             <span class="db-live-dot"></span>
-            OEE DATA PIPELINE
+            PRODUCTION ANALYTICS
           </span>
-          <span id="dbElapsedTimer" class="db-elapsed-pill">0.0s</span>
         </div>
         <div class="db-loader-main">
-          <span id="dbProgressLabel" class="db-loader-stage">Initializing API handshake...</span>
+          <span id="dbProgressLabel" class="db-loader-stage">Connecting to server...</span>
           <span id="dbProgressPct" class="db-loader-pct">0%</span>
         </div>
         <div class="db-progress-track">
@@ -553,7 +543,7 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 1: ALL DIVISI OVERALL OEE (KHUSUS SUPER ADMIN, 7 KARTU SEIMBANG 4 + 3) -->
+    <!-- BAGIAN 1: ALL DIVISI OVERALL OEE -->
     ${isSuperAdmin ? `
       <div id="secAllDivisions" class="db-section-box">
         <div class="db-section-head">
@@ -611,7 +601,7 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 3: TREN HARIAN -->
+    <!-- BAGIAN 3: TREN HARIAN (CASCADING: BULAN -> WEEK) -->
     <div id="secTrendDaily" class="db-section-box">
       <div class="db-section-head">
         <h2 class="card-title">Tren Harian — OEE (%) & Output (kg)</h2>
@@ -683,7 +673,7 @@ export async function initDashboard(appState) {
       </div>
     </div>
 
-    <!-- BAGIAN 6: 8 BIG LOSSES -->
+    <!-- BAGIAN 6: 8 BIG LOSSES (CASCADING: BULAN -> WEEK -> TANGGAL) -->
     <div id="secEightBigLosses" class="db-section-box">
       <div class="db-section-head">
         <div>
@@ -758,12 +748,7 @@ export async function initDashboard(appState) {
     dd.blur();
 
     if (isSameDivisionSheet) {
-      populateAllChartFilters();
-      renderDivisionKpiSection();
-      renderDailyChartOnly();
-      renderWeeklyChartOnly();
-      renderMonthlyChartOnly();
-      renderLossesSectionOnly();
+      renderAllViewsFromPayload();
       return;
     }
 
@@ -775,16 +760,33 @@ export async function initDashboard(appState) {
     }
   });
 
-  ["fltDailyBulan", "fltDailyWeek", "fltDailyMesin", "fltDailyShift"].forEach((id) => {
+  // CASCADING FILTER TREN HARIAN: Pilih Bulan -> otomatis update opsi Week
+  document.getElementById("fltDailyBulan")?.addEventListener("change", () => {
+    syncDailyWeekOptions();
+    renderDailyChartOnly();
+  });
+  ["fltDailyWeek", "fltDailyMesin", "fltDailyShift"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", renderDailyChartOnly);
   });
+
+  // Filter Tren Mingguan & Bulanan
   ["fltWeeklyBulan", "fltWeeklyMesin", "fltWeeklyShift"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", renderWeeklyChartOnly);
   });
   ["fltMonthlyMesin", "fltMonthlyShift"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", renderMonthlyChartOnly);
   });
-  ["fltLossBulan", "fltLossWeek", "fltLossTanggal", "fltLossMesin", "fltLossShift"].forEach((id) => {
+
+  // CASCADING FILTER 8 BIG LOSSES: Bulan -> Week -> Tanggal
+  document.getElementById("fltLossBulan")?.addEventListener("change", () => {
+    syncLossWeekAndDateOptions(true);
+    renderLossesSectionOnly();
+  });
+  document.getElementById("fltLossWeek")?.addEventListener("change", () => {
+    syncLossWeekAndDateOptions(false);
+    renderLossesSectionOnly();
+  });
+  ["fltLossTanggal", "fltLossMesin", "fltLossShift"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", renderLossesSectionOnly);
   });
 
@@ -793,7 +795,6 @@ export async function initDashboard(appState) {
     renderLossesSectionOnly();
   });
 
-  // Tombol Muat Ulang Data memaksa fetch segar dari server (bypass cache lokal)
   document.getElementById("btnRefreshDb")?.addEventListener("click", () => {
     loadDashboardPayloadWithProgress(true);
   });
@@ -810,7 +811,7 @@ function setSyncButtonState(isSyncing) {
   txt.textContent = isSyncing ? "Syncing..." : "Muat Ulang Data";
 }
 
-function setTelemetryProgress(pct, stageText, elapsedSec) {
+function setTelemetryProgress(pct, stageText) {
   const defaultOverlay = document.getElementById("loadingOverlay");
   if (defaultOverlay) defaultOverlay.classList.add("hidden");
 
@@ -818,14 +819,12 @@ function setTelemetryProgress(pct, stageText, elapsedSec) {
   const label = document.getElementById("dbProgressLabel");
   const pctEl = document.getElementById("dbProgressPct");
   const fill = document.getElementById("dbProgressFill");
-  const timerEl = document.getElementById("dbElapsedTimer");
   if (!box) return;
 
   box.classList.remove("hidden");
   if (label) label.textContent = stageText;
   if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
   if (fill) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-  if (timerEl && elapsedSec !== undefined) timerEl.textContent = `${elapsedSec.toFixed(1)}s`;
 }
 
 function hideTelemetryProgress() {
@@ -834,7 +833,7 @@ function hideTelemetryProgress() {
 
   const box = document.getElementById("dbProgressBox");
   if (box) {
-    setTimeout(() => box.classList.add("hidden"), 320);
+    setTimeout(() => box.classList.add("hidden"), 280);
   }
 }
 
@@ -853,7 +852,6 @@ async function loadDashboardPayloadWithProgress(forceRefresh = false) {
   const divCode = currentAppState.activeDivisi;
   const sessionKey = `OEE_DASH_CACHE_V4_${divCode}`;
 
-  // Jika tidak dipaksa refresh dan data sudah ada di sessionStorage (< 5 menit), muat 0.0s instan!
   if (!forceRefresh) {
     try {
       const saved = sessionStorage.getItem(sessionKey);
@@ -870,9 +868,8 @@ async function loadDashboardPayloadWithProgress(forceRefresh = false) {
 
   setSyncButtonState(true);
 
-  const startTime = performance.now();
   let currentPct = 8;
-  setTelemetryProgress(currentPct, "Establishing API handshake...", 0);
+  setTelemetryProgress(currentPct, "Connecting to server...");
 
   const suppressOldOverlay = setInterval(() => {
     const oldOv = document.getElementById("loadingOverlay");
@@ -880,22 +877,20 @@ async function loadDashboardPayloadWithProgress(forceRefresh = false) {
   }, 40);
 
   const stages = [
-    { threshold: 25, text: "Authenticating session & routing cluster..." },
-    { threshold: 52, text: "Querying production & OEE ledger..." },
-    { threshold: 78, text: "Aggregating multi-division metrics..." },
-    { threshold: 92, text: "Compiling 8 Big Losses dataset..." },
-    { threshold: 98, text: "Awaiting JSON payload stream..." }
+    { threshold: 26, text: "Authenticating session..." },
+    { threshold: 54, text: "Fetching production metrics..." },
+    { threshold: 80, text: "Synchronizing division telemetry..." },
+    { threshold: 97, text: "Preparing analytics dataset..." }
   ];
 
   const progressTimer = setInterval(() => {
-    const elapsedSec = (performance.now() - startTime) / 1000;
     const remaining = 97 - currentPct;
-    currentPct += Math.max(0.25, remaining * 0.06);
+    currentPct += Math.max(0.3, remaining * 0.065);
     if (currentPct > 97) currentPct = 97;
 
     const activeStage = stages.find((s) => currentPct <= s.threshold) || stages[stages.length - 1];
-    setTelemetryProgress(currentPct, activeStage.text, elapsedSec);
-  }, 160);
+    setTelemetryProgress(currentPct, activeStage.text);
+  }, 150);
 
   try {
     const res = await apiGet({
@@ -906,8 +901,7 @@ async function loadDashboardPayloadWithProgress(forceRefresh = false) {
     clearInterval(progressTimer);
     clearInterval(suppressOldOverlay);
 
-    const fetchSec = (performance.now() - startTime) / 1000;
-    setTelemetryProgress(98, "Hydrating Chart.js & KPI state...", fetchSec);
+    setTelemetryProgress(98, "Rendering analytics charts...");
 
     rawPayload = res.data;
     try {
@@ -916,15 +910,14 @@ async function loadDashboardPayloadWithProgress(forceRefresh = false) {
 
     renderAllViewsFromPayload();
 
-    const totalSec = (performance.now() - startTime) / 1000;
-    setTelemetryProgress(100, `200 OK — Payload synced (${totalSec.toFixed(1)}s)`, totalSec);
+    setTelemetryProgress(100, "Synchronization complete");
     hideTelemetryProgress();
   } catch (err) {
     clearInterval(progressTimer);
     clearInterval(suppressOldOverlay);
     hideTelemetryProgress();
     await showDialog({
-      title: "API Sync Error",
+      title: "Connection Error",
       message: err.message
     });
   } finally {
@@ -1025,14 +1018,73 @@ function renderDivisionKpiSection() {
   document.getElementById("kpiOutputVal").textContent = `${formatNumID(sumOut, 1)} kg`;
 }
 
-function fillSelectOptions(id, items, defaultText, prefix = "") {
+function fillSelectOptions(id, items, defaultText, prefix = "", preserveCurrent = false) {
   const el = document.getElementById(id);
   if (!el) return;
+  const prevVal = el.value;
   let html = `<option value="ALL">${defaultText}</option>`;
   items.forEach((v) => {
     html += `<option value="${v}">${prefix}${v}</option>`;
   });
   el.innerHTML = html;
+
+  if (preserveCurrent && prevVal !== "ALL" && items.includes(prevVal)) {
+    el.value = prevVal;
+  } else {
+    el.value = "ALL";
+  }
+}
+
+// Sinkronisasi cascading Week berdasarkan Bulan pada Tren Harian
+function syncDailyWeekOptions() {
+  const fBln = document.getElementById("fltDailyBulan")?.value || "ALL";
+  const calcRows = getScopedCalcRows();
+  const weekSet = new Set();
+
+  calcRows.forEach((r) => {
+    if (fBln !== "ALL" && r[1] !== fBln) return;
+    if (r[2]) weekSet.add(r[2]);
+  });
+
+  const weekList = Array.from(weekSet).sort((a, b) => Number(a) - Number(b));
+  fillSelectOptions("fltDailyWeek", weekList, "Semua Week", "Week ", true);
+}
+
+// Sinkronisasi cascading Week & Tanggal berdasarkan Bulan/Week pada 8 Big Losses
+function syncLossWeekAndDateOptions(updateWeek) {
+  const fBln = document.getElementById("fltLossBulan")?.value || "ALL";
+  const lossRows = getScopedLossRows();
+  const calcRows = getScopedCalcRows();
+
+  if (updateWeek) {
+    const weekSet = new Set();
+    lossRows.forEach((r) => {
+      if (fBln !== "ALL" && r[1] !== fBln) return;
+      if (r[2]) weekSet.add(r[2]);
+    });
+    calcRows.forEach((r) => {
+      if (fBln !== "ALL" && r[1] !== fBln) return;
+      if (r[2]) weekSet.add(r[2]);
+    });
+    const weekList = Array.from(weekSet).sort((a, b) => Number(a) - Number(b));
+    fillSelectOptions("fltLossWeek", weekList, "Week: Semua", "Week ", true);
+  }
+
+  const fWk = document.getElementById("fltLossWeek")?.value || "ALL";
+  const tglSet = new Set();
+  lossRows.forEach((r) => {
+    if (fBln !== "ALL" && r[1] !== fBln) return;
+    if (fWk !== "ALL" && r[2] !== fWk) return;
+    if (r[0]) tglSet.add(r[0]);
+  });
+  calcRows.forEach((r) => {
+    if (fBln !== "ALL" && r[1] !== fBln) return;
+    if (fWk !== "ALL" && r[2] !== fWk) return;
+    if (r[0]) tglSet.add(r[0]);
+  });
+
+  const tglList = Array.from(tglSet).reverse();
+  fillSelectOptions("fltLossTanggal", tglList, "Tanggal: Semua", "", true);
 }
 
 function populateAllChartFilters() {
@@ -1040,8 +1092,6 @@ function populateAllChartFilters() {
   const lossRows = getScopedLossRows();
 
   const bulanSet = new Set();
-  const weekSet = new Set();
-  const tglSet = new Set();
   const mesinSet = new Set(
     selectedAreaScope === "SPC" ? ["SHJ30D5"] :
     selectedAreaScope === "Additive" ? ["TE65"] :
@@ -1049,25 +1099,19 @@ function populateAllChartFilters() {
   );
 
   calcRows.forEach((r) => {
-    if (r[0]) tglSet.add(r[0]);
     if (r[1]) bulanSet.add(r[1]);
-    if (r[2]) weekSet.add(r[2]);
     if (r[4]) mesinSet.add(r[4]);
   });
   lossRows.forEach((r) => {
-    if (r[0]) tglSet.add(r[0]);
     if (r[1]) bulanSet.add(r[1]);
-    if (r[2]) weekSet.add(r[2]);
     if (r[4]) mesinSet.add(r[4]);
   });
 
   const bulanList = Array.from(bulanSet).sort((a, b) => BULAN_URUTAN.indexOf(a) - BULAN_URUTAN.indexOf(b));
-  const weekList = Array.from(weekSet).sort((a, b) => Number(a) - Number(b));
-  const tglList = Array.from(tglSet).reverse();
   const mesinList = Array.from(mesinSet);
 
   fillSelectOptions("fltDailyBulan", bulanList, "Semua Bulan");
-  fillSelectOptions("fltDailyWeek", weekList, "Semua Week", "Week ");
+  syncDailyWeekOptions();
   fillSelectOptions("fltDailyMesin", mesinList, "Semua Mesin");
 
   fillSelectOptions("fltWeeklyBulan", bulanList, "Semua Bulan");
@@ -1076,8 +1120,7 @@ function populateAllChartFilters() {
   fillSelectOptions("fltMonthlyMesin", mesinList, "Semua Mesin");
 
   fillSelectOptions("fltLossBulan", bulanList, "Bulan: Semua");
-  fillSelectOptions("fltLossWeek", weekList, "Week: Semua", "Week ");
-  fillSelectOptions("fltLossTanggal", tglList, "Tanggal: Semua");
+  syncLossWeekAndDateOptions(true);
   fillSelectOptions("fltLossMesin", mesinList, "Mesin: Semua");
 }
 
@@ -1121,13 +1164,13 @@ function buildComboTrendChart(canvasId, oldInstance, dataPoints) {
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: "index", intersect: false },
-      layout: { padding: { top: 26 } },
+      layout: { padding: { top: 28 } },
       scales: {
         y: {
           type: "linear",
           position: "left",
           beginAtZero: true,
-          suggestedMax: 110,
+          suggestedMax: 112,
           title: { display: true, text: "OEE (%)" }
         },
         y1: {
