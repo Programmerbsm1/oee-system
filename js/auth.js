@@ -42,55 +42,98 @@ function updateSidebarProfile(user) {
 }
 
 function renderMaintenanceBanner(divInfo) {
-  let banner = document.getElementById("maintenanceBanner");
+  let screen = document.getElementById("maintenanceFullScreen");
 
   if (!divInfo?.isMaintenance) {
-    if (banner) banner.remove();
+    if (screen) screen.remove();
     return;
   }
 
-  if (!banner) {
-    banner = document.createElement("div");
-    banner.id = "maintenanceBanner";
-    banner.style.cssText = `
-      background: #FEF3C7;
-      border: 1.5px solid #F59E0B;
-      color: #92400E;
-      padding: 14px 18px;
-      border-radius: 12px;
-      margin: 0 0 16px 0;
+  // Sembunyikan aplikasi utama & login modal
+  mainApp?.classList.add("hidden");
+  loginModal?.classList.add("hidden");
+
+  if (!screen) {
+    screen = document.createElement("div");
+    screen.id = "maintenanceFullScreen";
+    screen.style.cssText = `
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #0F1014;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
+      justify-content: center;
+      padding: 24px;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     `;
-    const firstPanel = document.querySelector(".tab-panel");
-    if (firstPanel && firstPanel.parentNode) {
-      firstPanel.parentNode.insertBefore(banner, firstPanel);
-    } else if (mainApp) {
-      mainApp.prepend(banner);
-    }
+    document.body.appendChild(screen);
   }
 
   const linkBtn = divInfo.spreadsheetUrl
     ? `<a href="${divInfo.spreadsheetUrl}" target="_blank" rel="noopener noreferrer"
-          style="display:inline-flex; align-items:center; gap:6px; background:#18191D; color:#FBBF24; padding:8px 14px; border-radius:8px; text-decoration:none; font-size:0.8rem; font-weight:800; white-space:nowrap;">
+          style="display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; background:#F59E0B; color:#18191D; padding:13px 20px; border-radius:10px; text-decoration:none; font-size:0.9rem; font-weight:800; box-sizing:border-box; transition:background 0.15s ease;">
          Buka Spreadsheet (Input Manual) ↗
        </a>`
     : "";
 
-  banner.innerHTML = `
-    <div>
-      <strong style="display:block; font-size:0.9rem; color:#78350F; margin-bottom:2px;">
-        ⚠ Mode Pemeliharaan — Divisi ${divInfo.nama}
-      </strong>
-      <span>Database divisi sedang dalam pemeliharaan. Silakan lakukan input manual langsung di Spreadsheet.</span>
+  screen.innerHTML = `
+    <div style="
+      width: 100%;
+      max-width: 460px;
+      background: #18191D;
+      border: 1.5px solid #2E3038;
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    ">
+      <div style="
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(251, 191, 36, 0.12);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #FBBF24;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        margin-bottom: 20px;
+      ">
+        <span style="width:8px; height:8px; border-radius:50%; background:#FBBF24; display:inline-block;"></span>
+        Mode Pemeliharaan
+      </div>
+
+      <h1 style="margin:0 0 10px; font-size:1.45rem; font-weight:800; color:#FFFFFF; letter-spacing:-0.3px;">
+        Divisi ${divInfo.nama}
+      </h1>
+
+      <p style="margin:0 0 28px; font-size:0.9rem; line-height:1.6; color:#9CA3AF;">
+        Database divisi sedang dalam pemeliharaan. Untuk sementara, silakan lakukan input data secara manual langsung di Spreadsheet.
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        ${linkBtn}
+        <button type="button" id="btnMaintLogout"
+          style="width:100%; background:#27272A; color:#E5E7EB; border:1px solid #3F3F46; padding:12px 20px; border-radius:10px; font-size:0.86rem; font-weight:700; cursor:pointer;">
+          Keluar / Ganti Akun
+        </button>
+      </div>
     </div>
-    ${linkBtn}
   `;
+
+  document.getElementById("btnMaintLogout")?.addEventListener("click", () => {
+    sessionStorage.removeItem("oee_pin");
+    sessionStorage.removeItem("oee_active_div");
+    sessionStorage.removeItem("oee_active_tab");
+    screen.remove();
+    pinInput.value = "";
+    mainApp?.classList.add("hidden");
+    loginModal?.classList.remove("hidden");
+  });
 }
 
 async function handleLogin(pinValue, isRestore = false) {
@@ -111,7 +154,6 @@ async function handleLogin(pinValue, isRestore = false) {
       ? "Memulihkan sesi kerja..."
       : "Memverifikasi PIN & memuat workspace...";
 
-    // 1x panggilan API: langsung validasi PIN + ambil data divisi
     const res = await apiGet(
       { action: "init", pin, divisi: savedDiv },
       loadingLabel
@@ -121,6 +163,12 @@ async function handleLogin(pinValue, isRestore = false) {
     AppState.initData = res.data;
     AppState.activeDivisi = res.data.divisionInfo.kode;
     sessionStorage.setItem("oee_active_div", AppState.activeDivisi);
+
+    // Jika divisi dalam mode MAINTENANCE (non Super Admin), tampilkan halaman penuh saja
+    if (res.data.divisionInfo?.isMaintenance) {
+      renderMaintenanceBanner(res.data.divisionInfo);
+      return;
+    }
 
     updateSidebarProfile(res.user);
     renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
@@ -137,7 +185,6 @@ async function handleLogin(pinValue, isRestore = false) {
     renderMaintenanceBanner(res.data.divisionInfo);
 
     if (isManagement) {
-      // MANAGEMENT langsung diarahkan ke Dashboard OEE
       if (navDashboardBtn) navDashboardBtn.click();
     } else {
       const savedTab = sessionStorage.getItem("oee_active_tab");
@@ -165,6 +212,11 @@ export async function loadDivisionContext(divisiCode, customLoadingText) {
   AppState.activeDivisi = res.data.divisionInfo.kode;
   sessionStorage.setItem("oee_active_div", AppState.activeDivisi);
 
+  if (res.data.divisionInfo?.isMaintenance) {
+    renderMaintenanceBanner(res.data.divisionInfo);
+    return;
+  }
+
   renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
   if (AppState.user.role !== "MANAGEMENT") {
     initForm(AppState);
@@ -188,14 +240,12 @@ function renderDivisionSelector(divisionsList, activeCode) {
 function setupRoleUI() {
   const role = AppState.user.role;
 
-  // Atur visibilitas tab Input Produksi
   if (role === "MANAGEMENT") {
     navInputBtn?.classList.add("hidden");
   } else {
     navInputBtn?.classList.remove("hidden");
   }
 
-  // Atur visibilitas tab Admin & PIN
   if (role === "SUPER_ADMIN") {
     navAdminBtn?.classList.remove("hidden");
     initAdmin(AppState);
@@ -237,8 +287,8 @@ document.getElementById("btnLogout").addEventListener("click", () => {
   pinInput.value = "";
   mainApp.classList.add("hidden");
   loginModal.classList.remove("hidden");
-  const banner = document.getElementById("maintenanceBanner");
-  if (banner) banner.remove();
+  const screen = document.getElementById("maintenanceFullScreen");
+  if (screen) screen.remove();
 });
 
 document.querySelectorAll(".tab-btn").forEach((btn) => {
