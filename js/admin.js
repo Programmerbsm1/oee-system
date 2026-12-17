@@ -236,8 +236,9 @@ export async function initAdmin(appState) {
           <div class="adm-field">
             <label>Role</label>
             <select id="usrRole">
-              <option value="OPERATOR">OPERATOR</option>
-              <option value="LEADER">LEADER</option>
+              <option value="SPV">SPV</option>
+              <option value="KEPALA_SHIFT">KEPALA_SHIFT</option>
+              <option value="MANAGEMENT">MANAGEMENT</option>
               <option value="SUPER_ADMIN">SUPER_ADMIN</option>
             </select>
           </div>
@@ -523,7 +524,7 @@ function openUserForm(user) {
 
   document.getElementById("usrId").value = user ? user.id : "";
   document.getElementById("usrNama").value = user ? user.nama : "";
-  document.getElementById("usrRole").value = user ? user.role : "OPERATOR";
+  document.getElementById("usrRole").value = user ? user.role : "SPV";
   document.getElementById("usrDivisi").value = user ? user.divisi : (currentDivisions[0]?.kode || "ALL");
   document.getElementById("usrPin").value = "";
   document.getElementById("usrStatus").value = user ? user.status : "AKTIF";
