@@ -49,7 +49,7 @@ const dataLabelsPlugin = {
         const num = Number(rawVal);
         const formatted = isLine
           ? `${num.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
-          : num.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+          : Math.round(num).toLocaleString("id-ID");
 
         if (isLine) {
           ctx.font = "800 13.5px 'Plus Jakarta Sans', sans-serif";
