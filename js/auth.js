@@ -185,18 +185,15 @@ async function handleLogin(pinValue, isRestore = false) {
     setupRoleUI();
     renderMaintenanceBanner(res.data.divisionInfo);
 
-    // Saat baru login (bukan refresh), selalu arahkan ke Konsep OEE (tabWelcome)
-    if (!isRestore) {
-      sessionStorage.setItem("oee_active_tab", "tabWelcome");
-      if (navWelcomeBtn) navWelcomeBtn.click();
+    // Paksa SEMUA ROLE (Super Admin, Management, SPV, Kepala Shift) ke Konsep OEE saat masuk
+    sessionStorage.setItem("oee_active_tab", "tabWelcome");
+    if (navWelcomeBtn) {
+      navWelcomeBtn.click();
     } else {
-      const savedTab = sessionStorage.getItem("oee_active_tab") || "tabWelcome";
-      const targetBtn = document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
-      if (targetBtn && !targetBtn.classList.contains("hidden")) {
-        targetBtn.click();
-      } else if (navWelcomeBtn) {
-        navWelcomeBtn.click();
-      }
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.querySelector('.tab-btn[data-tab="tabWelcome"]')?.classList.add("active");
+      document.getElementById("tabWelcome")?.classList.remove("hidden");
     }
   } catch (err) {
     sessionStorage.removeItem("oee_pin");
