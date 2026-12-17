@@ -27,7 +27,7 @@ const BULAN_URUTAN = [
   "JUL", "AGU", "SEP", "OKT", "NOV", "DES"
 ];
 
-// Plugin label angka: OEE (%) di atas titik garis, Output (kg) di pangkal bawah batang (anti tabrakan)
+// Plugin label angka: OEE (%) di atas titik garis, Output (kg) di pangkal bawah batang (ukuran besar & jelas untuk PPT)
 const dataLabelsPlugin = {
   id: "dataLabelsPlugin",
   afterDatasetsDraw(chart) {
@@ -52,18 +52,18 @@ const dataLabelsPlugin = {
           : num.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 
         if (isLine) {
-          ctx.font = "700 10px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 13.5px 'Plus Jakarta Sans', sans-serif";
           const textW = ctx.measureText(formatted).width;
-          const padX = 5;
+          const padX = 8;
           const boxW = textW + padX * 2;
-          const boxH = 16;
+          const boxH = 24;
           const boxX = el.x - boxW / 2;
-          const boxY = Math.max(4, el.y - boxH - 8);
+          const boxY = Math.max(4, el.y - boxH - 10);
 
           ctx.fillStyle = "#18191D";
           ctx.beginPath();
           if (ctx.roundRect) {
-            ctx.roundRect(boxX, boxY, boxW, boxH, 4);
+            ctx.roundRect(boxX, boxY, boxW, boxH, 6);
           } else {
             ctx.rect(boxX, boxY, boxW, boxH);
           }
@@ -72,23 +72,23 @@ const dataLabelsPlugin = {
           ctx.fillStyle = "#FBBF24";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(formatted, el.x, boxY + boxH / 2);
+          ctx.fillText(formatted, el.x, boxY + boxH / 2 + 0.5);
         } else if (isComboBar) {
           // Taruh di pangkal bawah batang (di atas sumbu X) agar tidak pernah bertabrakan dengan titik garis OEE
-          if (el.height > 18) {
-            ctx.font = "800 10.5px 'Plus Jakarta Sans', sans-serif";
+          if (el.height > 24) {
+            ctx.font = "800 13.5px 'Plus Jakarta Sans', sans-serif";
             ctx.fillStyle = "#18191D";
             ctx.textAlign = "center";
             ctx.textBaseline = "bottom";
-            ctx.fillText(formatted, el.x, el.base - 7);
+            ctx.fillText(formatted, el.x, el.base - 9);
           }
         } else if (isSingleBar) {
           // Grafik batang tunggal (8 Big Losses & Keterangan Losses)
-          ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "800 13px 'Plus Jakarta Sans', sans-serif";
           ctx.fillStyle = "#111827";
           ctx.textAlign = "center";
           ctx.textBaseline = "bottom";
-          ctx.fillText(formatted, el.x, el.y - 4);
+          ctx.fillText(formatted, el.x, el.y - 5);
         }
       });
     });
@@ -110,18 +110,20 @@ async function downloadSectionAsPng(elementId, filePrefix) {
   }
 
   const divTag = getActiveDivisionLabel().replace(/[^a-zA-Z0-9]+/g, "_");
-  const fileName = `${filePrefix}_${divTag}.png`;
+  const fileName = `${filePrefix}_${divTag}_HD.png`;
 
   try {
     const canvas = await html2canvas(targetEl, {
-      scale: 2,
+      scale: 4, // Kualitas HD tinggi untuk PPT (tajam saat diperbesar)
       backgroundColor: "#FFFFFF",
       useCORS: true,
+      logging: false,
+      imageTimeout: 0,
       ignoreElements: (el) => el.classList && el.classList.contains("no-export")
     });
     const link = document.createElement("a");
     link.download = fileName;
-    link.href = canvas.toDataURL("image/png");
+    link.href = canvas.toDataURL("image/png", 1.0);
     link.click();
   } catch (err) {
     await showDialog({
@@ -516,7 +518,7 @@ export async function initDashboard(appState) {
       }
       .chart-canvas-wide {
         position: relative;
-        height: 305px;
+        height: 315px;
         width: 100%;
       }
       .active-cat-pill {
@@ -532,7 +534,7 @@ export async function initDashboard(appState) {
       }
       @media (max-width: 640px) {
         .db-section-box { padding: 14px; }
-        .chart-canvas-wide { height: 265px; }
+        .chart-canvas-wide { height: 270px; }
         .btn-sync-pro { width: 100%; }
       }
     </style>
@@ -1167,10 +1169,10 @@ function buildComboTrendChart(canvasId, oldInstance, dataPoints) {
           borderColor: "#18191D",
           backgroundColor: "#18191D",
           borderWidth: 2.5,
-          pointRadius: 4.5,
+          pointRadius: 5,
           pointBackgroundColor: "#18191D",
           pointBorderColor: "#FBBF24",
-          pointBorderWidth: 1.5,
+          pointBorderWidth: 1.8,
           tension: 0.25,
           yAxisID: "y",
           order: 1
@@ -1189,22 +1191,28 @@ function buildComboTrendChart(canvasId, oldInstance, dataPoints) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
       interaction: { mode: "index", intersect: false },
-      layout: { padding: { top: 28 } },
+      layout: { padding: { top: 38 } },
       scales: {
+        x: {
+          ticks: { font: { size: 12, weight: "600" } }
+        },
         y: {
           type: "linear",
           position: "left",
           beginAtZero: true,
-          suggestedMax: 112,
-          title: { display: true, text: "OEE (%)" }
+          suggestedMax: 118,
+          ticks: { font: { size: 12, weight: "600" } },
+          title: { display: true, text: "OEE (%)", font: { size: 12, weight: "700" } }
         },
         y1: {
           type: "linear",
           position: "right",
           beginAtZero: true,
           grid: { drawOnChartArea: false },
-          title: { display: true, text: "Output (kg)" }
+          ticks: { font: { size: 12, weight: "600" } },
+          title: { display: true, text: "Output (kg)", font: { size: 12, weight: "700" } }
         }
       }
     }
@@ -1397,6 +1405,7 @@ function renderLossesSectionOnly() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
         onClick: (evt, elems) => {
           if (!elems || !elems.length) return;
           const clicked = labels[elems[0].index];
@@ -1404,8 +1413,11 @@ function renderLossesSectionOnly() {
           renderLossesSectionOnly();
         },
         plugins: { legend: { display: false } },
-        layout: { padding: { top: 24 } },
-        scales: { y: { beginAtZero: true, title: { display: true, text: "Menit" } } }
+        layout: { padding: { top: 30 } },
+        scales: {
+          x: { ticks: { font: { size: 11.5, weight: "600" } } },
+          y: { beginAtZero: true, ticks: { font: { size: 11.5, weight: "600" } }, title: { display: true, text: "Menit", font: { size: 12, weight: "700" } } }
+        }
       }
     });
   }
@@ -1446,11 +1458,12 @@ function renderLossesSectionOnly() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
         plugins: { legend: { display: false } },
-        layout: { padding: { top: 24 } },
+        layout: { padding: { top: 30 } },
         scales: {
-          x: { ticks: { maxRotation: 35, minRotation: 20, font: { size: 11 } } },
-          y: { beginAtZero: true, title: { display: true, text: "Menit" } }
+          x: { ticks: { maxRotation: 35, minRotation: 20, font: { size: 11.5, weight: "600" } } },
+          y: { beginAtZero: true, ticks: { font: { size: 11.5, weight: "600" } }, title: { display: true, text: "Menit", font: { size: 12, weight: "700" } } }
         }
       }
     });
