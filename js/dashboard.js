@@ -922,9 +922,7 @@ function renderRecentPerhitunganSection() {
   const oldSec = document.getElementById("secRecentPerhitungan");
   if (oldSec) oldSec.remove();
 
-  const rows = getScopedCalcRows();
-  // Ambil 20 baris terakhir & balik urutan agar input terbaru ada di paling atas
-  const recentRows = rows.slice(-20).reverse();
+  const recentRows = rawPayload?.recentOutput || [];
 
   const section = document.createElement("div");
   section.id = "secRecentPerhitungan";
@@ -935,46 +933,34 @@ function renderRecentPerhitunganSection() {
     ? recentRows.map((r) => `
         <tr>
           <td style="font-weight:700; white-space:nowrap;">${r[0] || "-"}</td>
-          <td>${r[1] || "-"}</td>
-          <td>${r[2] ? "W" + r[2] : "-"}</td>
+          <td style="font-weight:600;">${r[1] || "-"}</td>
+          <td>${r[2] ? "Shift " + r[2] : "-"}</td>
           <td>${r[3] || "-"}</td>
           <td style="font-weight:600;">${r[4] || "-"}</td>
-          <td>${r[5] ? "Shift " + r[5] : "-"}</td>
-          <td style="text-align:right; font-variant-numeric:tabular-nums;">${formatNumID(r[6], 0)}</td>
-          <td style="text-align:right; font-variant-numeric:tabular-nums;">${formatNumID(r[7], 0)}</td>
-          <td style="text-align:right; font-variant-numeric:tabular-nums;">${formatNumID(r[8], 0)}</td>
-          <td style="text-align:right; font-variant-numeric:tabular-nums;">${formatNumID(r[9], 0)}</td>
-          <td style="text-align:right; font-weight:800; color:#111827; font-variant-numeric:tabular-nums;">${formatNumID(r[10], 1)}</td>
-          <td style="text-align:right; font-variant-numeric:tabular-nums;">${formatNumID(r[11], 0)}</td>
-          <td style="text-align:right; font-variant-numeric:tabular-nums;">${formatNumID(r[12], 0)}</td>
+          <td style="text-align:right; font-weight:800; color:#111827; font-variant-numeric:tabular-nums;">${formatNumID(r[5], 1)}</td>
+          <td style="color:#6B7280;">${r[6] || "-"}</td>
         </tr>
       `).join("")
-    : `<tr><td colspan="13" style="text-align:center; padding:18px; color:#6B7280;">Belum ada data perhitungan untuk divisi ini.</td></tr>`;
+    : `<tr><td colspan="7" style="text-align:center; padding:18px; color:#6B7280;">Belum ada data input untuk divisi ini.</td></tr>`;
 
   section.innerHTML = `
     <div class="db-section-head">
       <div>
-        <h2 class="card-title" style="margin:0;">Riwayat Input Terbaru — PERHITUNGAN (${getActiveDivisionLabel()})</h2>
-        <p style="margin:3px 0 0; font-size:0.78rem; color:#6B7280;">Menampilkan 20 data terakhir yang sudah masuk ke tab PERHITUNGAN (terbaru di paling atas).</p>
+        <h2 class="card-title" style="margin:0;">10 Input Terbaru — ${getActiveDivisionLabel()}</h2>
+        <p style="margin:3px 0 0; font-size:0.78rem; color:#6B7280;">Konfirmasi data yang baru saja berhasil masuk ke sistem (terbaru di paling atas).</p>
       </div>
     </div>
     <div style="width:100%; overflow-x:auto; border:1px solid #E5E7EB; border-radius:12px;">
-      <table style="width:100%; border-collapse:collapse; font-size:0.8rem; min-width:920px;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.82rem; min-width:680px;">
         <thead>
           <tr style="background:#18191D; color:#FBBF24; text-align:left;">
-            <th style="padding:10px 10px;">Tanggal</th>
-            <th style="padding:10px 8px;">Bulan</th>
-            <th style="padding:10px 8px;">Week</th>
-            <th style="padding:10px 8px;">Area</th>
-            <th style="padding:10px 8px;">Mesin</th>
-            <th style="padding:10px 8px;">Shift</th>
-            <th style="padding:10px 8px; text-align:right;">LT</th>
-            <th style="padding:10px 8px; text-align:right;">OT</th>
-            <th style="padding:10px 8px; text-align:right;">NOT</th>
-            <th style="padding:10px 8px; text-align:right;">VOT</th>
-            <th style="padding:10px 10px; text-align:right;">Output (kg)</th>
-            <th style="padding:10px 8px; text-align:right;">Perf. Loss</th>
-            <th style="padding:10px 10px; text-align:right;">Defect Loss</th>
+            <th style="padding:10px 12px;">Tanggal</th>
+            <th style="padding:10px 10px;">Mesin</th>
+            <th style="padding:10px 10px;">Shift</th>
+            <th style="padding:10px 10px;">Operator</th>
+            <th style="padding:10px 10px;">Produk</th>
+            <th style="padding:10px 12px; text-align:right;">Output (kg)</th>
+            <th style="padding:10px 12px;">Diinput Oleh</th>
           </tr>
         </thead>
         <tbody style="background:#FFFFFF; color:#374151;">
@@ -987,11 +973,10 @@ function renderRecentPerhitunganSection() {
   section.querySelectorAll("tbody tr").forEach((tr) => {
     tr.style.borderBottom = "1px solid #F3F4F6";
     tr.querySelectorAll("td").forEach((td) => {
-      td.style.padding = "9px 8px";
+      td.style.padding = "10px 10px";
     });
   });
 
-  // Sisipkan tepat di atas section Akses Spreadsheet (jika ada)
   const spreadsheetSec = document.getElementById("dbSpreadsheetSection");
   if (spreadsheetSec && spreadsheetSec.parentNode === container) {
     container.insertBefore(section, spreadsheetSec);
