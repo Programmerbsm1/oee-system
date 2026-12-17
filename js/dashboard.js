@@ -179,7 +179,9 @@ export async function initDashboard(appState) {
   if (!container) return;
 
   const isSuperAdmin = appState.user?.role === "SUPER_ADMIN";
-
+  const isManagement = appState.user?.role === "MANAGEMENT";
+  const canViewAllDivisions = isSuperAdmin || isManagement;
+  
   container.innerHTML = `
     <style>
       @keyframes dbStripeMove {
@@ -575,7 +577,7 @@ export async function initDashboard(appState) {
     </div>
 
     <!-- BAGIAN 1: ALL DIVISI OVERALL OEE -->
-    ${isSuperAdmin ? `
+    ${canViewAllDivisions ? `
       <div id="secAllDivisions" class="db-section-box">
         <div class="db-section-head">
           <h2 class="card-title">Overall OEE — Seluruh Divisi</h2>
@@ -593,7 +595,7 @@ export async function initDashboard(appState) {
       <div class="db-section-head">
         <div class="db-div-selector-wrap">
           <h2 class="card-title" id="detailDivHeading">Performance Divisi</h2>
-          ${isSuperAdmin ? `
+          ${canViewAllDivisions ? `
             <select id="dbDivisionDropdown" class="db-div-dropdown no-export" aria-label="Pilih Divisi"></select>
           ` : ""}
         </div>
