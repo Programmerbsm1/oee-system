@@ -128,6 +128,243 @@
         globalIndeterminate 1.4s ease-in-out infinite;
       border-radius: 999px;
     }
+
+    /* HALAMAN WELCOME / KONSEP OEE */
+    .welcome-wrap {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 6px 0 32px;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    .wlc-hero {
+      background: #18191D;
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      border: 1.5px solid #2E3038;
+      box-shadow: 0 12px 26px rgba(24, 25, 29, 0.12);
+    }
+    .wlc-badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.16);
+      color: #FBBF24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 0.71rem;
+      font-weight: 800;
+      letter-spacing: 0.75px;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .wlc-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+      line-height: 1.25;
+      color: #FFFFFF;
+    }
+    .wlc-subtitle {
+      font-size: 0.88rem;
+      color: #D1D5DB;
+      margin: 0;
+      max-width: 580px;
+      line-height: 1.5;
+    }
+    .wlc-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wlc-btn-primary {
+      background: #F59E0B;
+      color: #18191D;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .wlc-btn-primary:hover {
+      background: #FBBF24;
+      transform: translateY(-1px);
+    }
+    .wlc-btn-secondary {
+      background: #27272A;
+      color: #FFFFFF;
+      border: 1px solid #3F3F46;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .wlc-btn-secondary:hover {
+      border-color: #F59E0B;
+      color: #FBBF24;
+    }
+    .oee-concept-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 6px 20px rgba(17, 24, 39, 0.04);
+    }
+    .oee-concept-layout {
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      gap: 22px;
+      align-items: center;
+    }
+    .oee-concept-side {
+      text-align: center;
+      padding-right: 16px;
+      border-right: 2px solid #F3F4F6;
+    }
+    .oee-concept-side h2 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      line-height: 1.15;
+      color: #18191D;
+      margin: 0 0 8px;
+      letter-spacing: -0.5px;
+    }
+    .oee-concept-side span {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #6B7280;
+    }
+    .oee-waterfall {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .oee-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      width: 100%;
+    }
+    .oee-block {
+      border-radius: 12px;
+      padding: 12px 15px;
+      border: 1.5px solid #18191D;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .oee-block-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      margin: 0 0 4px;
+    }
+    .oee-block-desc {
+      font-size: 0.77rem;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .oee-block-list {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+    .blk-working {
+      width: 100%;
+      background: #18191D;
+      color: #FFFFFF;
+      border-color: #18191D;
+    }
+    .blk-working .oee-block-title { color: #FBBF24; }
+    .blk-working .oee-block-desc { color: #E5E7EB; }
+    .blk-time {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #18191D;
+    }
+    .blk-value {
+      background: #DCFCE7;
+      border-color: #16A34A;
+      color: #14532D;
+    }
+    .blk-loss-plan {
+      background: #F3F4F6;
+      border-color: #9CA3AF;
+      color: #374151;
+    }
+    .blk-loss {
+      background: #FEF2F2;
+      border-color: #EF4444;
+      color: #7F1D1D;
+    }
+    .w-100 { width: 100%; }
+    .w-73  { width: 73%; }
+    .w-27  { width: 27%; }
+    .w-47  { width: 47%; }
+    .w-26  { width: 26%; }
+    .w-30  { width: 30%; }
+    .w-17  { width: 17%; }
+    .w-18  { width: 18%; }
+    .w-12  { width: 12%; }
+
+    .oee-formula-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .oee-f-card {
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .oee-f-card.is-main {
+      background: #18191D;
+      border-color: #18191D;
+      color: #FFFFFF;
+    }
+    .oee-f-label {
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #6B7280;
+      margin-bottom: 3px;
+    }
+    .oee-f-card.is-main .oee-f-label { color: #FBBF24; }
+    .oee-f-eq {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #111827;
+    }
+    .oee-f-card.is-main .oee-f-eq { color: #FFFFFF; }
+
+    @media (max-width: 860px) {
+      .oee-concept-layout { grid-template-columns: 1fr; }
+      .oee-concept-side {
+        border-right: none;
+        border-bottom: 2px solid #F3F4F6;
+        padding-right: 0;
+        padding-bottom: 12px;
+      }
+      .oee-row { flex-direction: column; }
+      .w-73, .w-27, .w-47, .w-26, .w-30, .w-17, .w-18, .w-12 { width: 100%; }
+      .oee-formula-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 480px) {
+      .oee-formula-strip { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -239,7 +476,15 @@
       </div>
 
       <nav class="sidebar-nav">
-        <button type="button" class="tab-btn active" data-tab="tabInput">
+        <button type="button" class="tab-btn active" data-tab="tabWelcome">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Konsep OEE</span>
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="tabInput">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -305,7 +550,121 @@
       </header>
 
       <main class="workspace-canvas">
-        <section id="tabInput" class="tab-panel"></section>
+        <section id="tabWelcome" class="tab-panel">
+          <div class="welcome-wrap">
+            <div class="wlc-hero">
+              <div>
+                <span class="wlc-badge">PT Bukit Surya Mas • Production Analytics</span>
+                <h1 class="wlc-title">Selamat Datang di Sistem OEE</h1>
+                <p class="wlc-subtitle">
+                  Pahami alur perhitungan <strong>Overall Equipment Effectiveness (OEE)</strong> di bawah ini agar setiap pencatatan output dan <em>losses</em> di lapangan akurat.
+                </p>
+              </div>
+              <div class="wlc-actions">
+                <button type="button" class="wlc-btn-primary" id="btnWlcToDashboard">Buka Dashboard OEE</button>
+                <button type="button" class="wlc-btn-secondary" id="btnWlcToInput">Input Produksi</button>
+              </div>
+            </div>
+
+            <div class="oee-concept-card">
+              <div class="oee-concept-layout">
+                <div class="oee-concept-side">
+                  <h2>KONSEP<br>OEE</h2>
+                  <span>Alur Waktu &amp; 8 Big Losses</span>
+                </div>
+
+                <div class="oee-waterfall">
+                  <div class="oee-row">
+                    <div class="oee-block blk-working w-100">
+                      <h3 class="oee-block-title">Working Time (Waktu Kerja)</h3>
+                      <p class="oee-block-desc">
+                        8 &times; 60 = <strong>480 Menit</strong> / Shift &nbsp;&bull;&nbsp; 1 Hari = 24 Jam &nbsp;&bull;&nbsp; 1 Minggu = 7 Hari, 1 Tahun = 365/366 Hari
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="oee-row">
+                    <div class="oee-block blk-time w-73">
+                      <h3 class="oee-block-title">Loading Time</h3>
+                      <p class="oee-block-desc">Waktu yang disediakan untuk produksi (<em>Working Time &minus; Plan Down Time</em>)</p>
+                    </div>
+                    <div class="oee-block blk-loss-plan w-27">
+                      <h3 class="oee-block-title">Plan Down Time</h3>
+                      <p class="oee-block-desc">Waktu yang direncanakan tidak produksi:</p>
+                      <ul class="oee-block-list">
+                        <li>Maintenance terencana</li>
+                        <li>No Order</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div class="oee-row">
+                    <div class="oee-block blk-time w-47">
+                      <h3 class="oee-block-title">Operating Time</h3>
+                      <p class="oee-block-desc">(<em>Loading Time &minus; Downtime Loss</em>)</p>
+                    </div>
+                    <div class="oee-block blk-loss w-26">
+                      <h3 class="oee-block-title">Downtime Loss</h3>
+                      <ul class="oee-block-list">
+                        <li>Failure Loss</li>
+                        <li>Set Up &amp; Adjustment Loss</li>
+                        <li>Change Jig &amp; Tools</li>
+                        <li>Start Up</li>
+                        <li>Other Downtime</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div class="oee-row">
+                    <div class="oee-block blk-time w-30">
+                      <h3 class="oee-block-title">Net Operating Time</h3>
+                      <p class="oee-block-desc">(<em>Operating Time &minus; Performance Loss</em>)</p>
+                    </div>
+                    <div class="oee-block blk-loss w-17">
+                      <h3 class="oee-block-title">Performance Loss</h3>
+                      <ul class="oee-block-list">
+                        <li>Minor Stop</li>
+                        <li>Speed Loss</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div class="oee-row">
+                    <div class="oee-block blk-value w-18">
+                      <h3 class="oee-block-title">Value Operating Time</h3>
+                      <p class="oee-block-desc">Waktu murni menghasilkan produk bagus.</p>
+                    </div>
+                    <div class="oee-block blk-loss w-12">
+                      <h3 class="oee-block-title">Defect Loss</h3>
+                      <p class="oee-block-desc">Waktu terbuang akibat reject / defect.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="oee-formula-strip">
+                <div class="oee-f-card">
+                  <div class="oee-f-label">Availability (AR)</div>
+                  <div class="oee-f-eq">Operating Time / Loading Time</div>
+                </div>
+                <div class="oee-f-card">
+                  <div class="oee-f-label">Performance (PR)</div>
+                  <div class="oee-f-eq">Net Oper. Time / Operating Time</div>
+                </div>
+                <div class="oee-f-card">
+                  <div class="oee-f-label">Quality (QR)</div>
+                  <div class="oee-f-eq">Value Oper. Time / Net Oper. Time</div>
+                </div>
+                <div class="oee-f-card is-main">
+                  <div class="oee-f-label">Overall OEE</div>
+                  <div class="oee-f-eq">VOT / LT &nbsp;(AR &times; PR &times; QR)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tabInput" class="tab-panel hidden"></section>
         <section id="tabDashboard" class="tab-panel hidden"></section>
         <section id="tabAdmin" class="tab-panel hidden"></section>
 
@@ -340,6 +699,14 @@
           pinEl.dataset.unmasked = isMasked ? "1" : "0";
         }, true);
       }
+
+      // Tombol CTA di halaman Welcome / Konsep OEE
+      document.getElementById("btnWlcToDashboard")?.addEventListener("click", () => {
+        document.querySelector('.tab-btn[data-tab="tabDashboard"]')?.click();
+      });
+      document.getElementById("btnWlcToInput")?.addEventListener("click", () => {
+        document.querySelector('.tab-btn[data-tab="tabInput"]')?.click();
+      });
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
