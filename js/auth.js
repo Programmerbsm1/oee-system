@@ -16,6 +16,8 @@ const btnLogin = document.getElementById("btnLogin");
 const loginError = document.getElementById("loginError");
 const divisionSelector = document.getElementById("divisionSelector");
 const navAdminBtn = document.getElementById("navAdminBtn");
+const navInputBtn = document.querySelector('.tab-btn[data-tab="tabInput"]');
+const navDashboardBtn = document.querySelector('.tab-btn[data-tab="tabDashboard"]');
 
 function updateSidebarProfile(user) {
   const userNameText = document.getElementById("userNameText");
@@ -70,18 +72,27 @@ async function handleLogin(pinValue, isRestore = false) {
 
     updateSidebarProfile(res.user);
     renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
-    initForm(AppState);
+
+    const isManagement = res.user.role === "MANAGEMENT";
+    if (!isManagement) {
+      initForm(AppState);
+    }
     initDashboard(AppState);
 
     loginModal.classList.add("hidden");
     mainApp.classList.remove("hidden");
     setupRoleUI();
 
-    const savedTab = sessionStorage.getItem("oee_active_tab");
-    if (savedTab) {
-      const targetBtn = document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
-      if (targetBtn && !targetBtn.classList.contains("hidden")) {
-        targetBtn.click();
+    if (isManagement) {
+      // MANAGEMENT langsung diarahkan ke Dashboard OEE
+      if (navDashboardBtn) navDashboardBtn.click();
+    } else {
+      const savedTab = sessionStorage.getItem("oee_active_tab");
+      if (savedTab) {
+        const targetBtn = document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
+        if (targetBtn && !targetBtn.classList.contains("hidden")) {
+          targetBtn.click();
+        }
       }
     }
   } catch (err) {
@@ -102,7 +113,9 @@ export async function loadDivisionContext(divisiCode, customLoadingText) {
   sessionStorage.setItem("oee_active_div", AppState.activeDivisi);
 
   renderDivisionSelector(res.data.divisionsList, AppState.activeDivisi);
-  initForm(AppState);
+  if (AppState.user.role !== "MANAGEMENT") {
+    initForm(AppState);
+  }
   initDashboard(AppState);
 }
 
@@ -119,11 +132,21 @@ function renderDivisionSelector(divisionsList, activeCode) {
 }
 
 function setupRoleUI() {
-  if (AppState.user.role === "SUPER_ADMIN") {
-    navAdminBtn.classList.remove("hidden");
+  const role = AppState.user.role;
+
+  // Atur visibilitas tab Input Produksi
+  if (role === "MANAGEMENT") {
+    navInputBtn?.classList.add("hidden");
+  } else {
+    navInputBtn?.classList.remove("hidden");
+  }
+
+  // Atur visibilitas tab Admin & PIN
+  if (role === "SUPER_ADMIN") {
+    navAdminBtn?.classList.remove("hidden");
     initAdmin(AppState);
   } else {
-    navAdminBtn.classList.add("hidden");
+    navAdminBtn?.classList.add("hidden");
   }
 }
 
