@@ -307,7 +307,7 @@ export async function initAdmin(appState) {
           <div class="adm-field">
             <label>Status</label>
             <select id="divStatus">
-              <option value="AKTIF">AKTIF</option>
+              <option value="ONLINE">ONLINE</option>
               <option value="MAINTENANCE">MAINTENANCE</option>
             </select>
           </div>
@@ -494,7 +494,7 @@ function renderDivisionsTable() {
         </td>
         <td style="text-align:right; white-space:nowrap;">
           <button type="button" class="adm-btn adm-btn-soft btn-toggle-maint" data-idx="${idx}">
-            ${isMaint ? "Aktifkan" : "Set Maintenance"}
+            ${isMaint ? "Set Online" : "Set Maintenance"}
           </button>
           <button type="button" class="adm-btn adm-btn-dark btn-edit-div" data-idx="${idx}">Edit</button>
         </td>
@@ -511,7 +511,7 @@ function renderDivisionsTable() {
   tbody.querySelectorAll(".btn-toggle-maint").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const div = currentDivisions[Number(btn.dataset.idx)];
-      const nextStatus = String(div.status).toUpperCase() === "MAINTENANCE" ? "AKTIF" : "MAINTENANCE";
+      const nextStatus = String(div.status).toUpperCase() === "MAINTENANCE" ? "ONLINE" : "MAINTENANCE";
       await saveDivisionPayload({ ...div, status: nextStatus });
     });
   });
@@ -542,7 +542,7 @@ function openDivForm(div) {
   kodeEl.style.background = div ? "#E5E7EB" : "#FFFFFF";
 
   document.getElementById("divNama").value = div ? div.nama : "";
-  document.getElementById("divStatus").value = div ? div.status : "AKTIF";
+  document.getElementById("divStatus").value = div ? div.status : "ONLINE";
   document.getElementById("divSsId").value = div ? div.ssId : "";
   document.getElementById("divMesin").value = div ? div.mesin : "";
   panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
