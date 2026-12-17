@@ -742,7 +742,7 @@ export async function initDashboard(appState) {
     </div>
 
     <!-- BAGIAN 7: TOTAL MENIT MENURUT KETERANGAN LOSSES -->
-    <div id="secKeteranganLosses" class="db-section-box" style="margin-bottom:40px;">
+    <div id="secKeteranganLosses" class="db-section-box" style="margin-bottom:20px;">
       <div class="db-section-head">
         <h2 class="card-title" id="ketLossHeading">Total Menit menurut Keterangan Losses</h2>
         <div class="db-inline-filters no-export">
@@ -829,7 +829,90 @@ export async function initDashboard(appState) {
     loadDashboardPayloadWithProgress(true);
   });
 
+  renderSpreadsheetSection(appState);
   await loadDashboardPayloadWithProgress(false);
+}
+
+function renderSpreadsheetSection(appState) {
+  const container = document.getElementById("tabDashboard");
+  if (!container) return;
+
+  const oldSection = document.getElementById("dbSpreadsheetSection");
+  if (oldSection) oldSection.remove();
+
+  const role = appState.user?.role || "";
+  const canViewAll = role === "SUPER_ADMIN" || role === "MANAGEMENT";
+  const allDivs = appState.initData?.divisionsList || [];
+  const activeDiv = appState.initData?.divisionInfo;
+
+  // SUPER_ADMIN & MANAGEMENT lihat semua divisi; SPV & KEPALA_SHIFT hanya divisinya sendiri
+  const targetList = canViewAll
+    ? allDivs
+    : (activeDiv ? [activeDiv] : []);
+
+  if (!targetList.length) return;
+
+  const section = document.createElement("div");
+  section.id = "dbSpreadsheetSection";
+  section.className = "db-section-box no-export";
+  section.style.marginBottom = "40px";
+
+  const cardsHtml = targetList.map((d) => {
+    const isMaint = String(d.status || "").toUpperCase() === "MAINTENANCE";
+    const badgeBg = isMaint ? "#FEF3C7" : "#DCFCE7";
+    const badgeColor = isMaint ? "#92400E" : "#166534";
+    const statusLabel = d.status || "ONLINE";
+    const url = d.spreadsheetUrl || "";
+
+    return `
+      <div style="
+        border: 1px solid #E5E7EB;
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: #F9FAFB;
+      ">
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+            <span style="font-size:0.9rem; font-weight:800; color:#111827;">Divisi ${d.nama}</span>
+            <span style="font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:999px; background:${badgeBg}; color:${badgeColor};">
+              ${statusLabel}
+            </span>
+          </div>
+          <div style="font-size:0.75rem; color:#6B7280; font-family:ui-monospace, monospace;">
+            ${d.kode}
+          </div>
+        </div>
+
+        ${url
+          ? `<a href="${url}" target="_blank" rel="noopener noreferrer"
+                style="display:inline-flex; align-items:center; gap:6px; background:#18191D; color:#FBBF24; padding:8px 14px; border-radius:8px; text-decoration:none; font-size:0.78rem; font-weight:800; white-space:nowrap;">
+               Buka Sheet ↗
+             </a>`
+          : `<span style="font-size:0.75rem; color:#9CA3AF;">Link belum diatur</span>`
+        }
+      </div>
+    `;
+  }).join("");
+
+  section.innerHTML = `
+    <div style="margin-bottom:14px;">
+      <h2 class="card-title" style="margin:0;">
+        ${canViewAll ? "Akses Spreadsheet — Seluruh Divisi" : `Akses Spreadsheet — Divisi ${activeDiv?.nama || ""}`}
+      </h2>
+      <p style="margin:3px 0 0; font-size:0.78rem; color:#6B7280;">
+        Klik tombol untuk membuka Google Sheet secara langsung di tab baru.
+      </p>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px;">
+      ${cardsHtml}
+    </div>
+  `;
+
+  container.appendChild(section);
 }
 
 function setSyncButtonState(isSyncing) {
