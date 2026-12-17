@@ -203,3 +203,57 @@ if (savedPin) {
 } else {
   loginModal.classList.remove("hidden");
 }
+
+function renderMaintenanceBanner(divInfo) {
+  let banner = document.getElementById("maintenanceBanner");
+  const mainApp = document.getElementById("mainApp");
+
+  if (!divInfo?.isMaintenance) {
+    if (banner) banner.remove();
+    return;
+  }
+
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "maintenanceBanner";
+    banner.style.cssText = `
+      background: #FEF3C7;
+      border: 1.5px solid #F59E0B;
+      color: #92400E;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin: 0 0 16px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    `;
+    // Sisipkan tepat di atas tab panel utama
+    const firstPanel = document.querySelector(".tab-panel");
+    if (firstPanel && firstPanel.parentNode) {
+      firstPanel.parentNode.insertBefore(banner, firstPanel);
+    } else if (mainApp) {
+      mainApp.prepend(banner);
+    }
+  }
+
+  const linkBtn = divInfo.spreadsheetUrl
+    ? `<a href="${divInfo.spreadsheetUrl}" target="_blank" rel="noopener noreferrer"
+          style="display:inline-flex; align-items:center; gap:6px; background:#18191D; color:#FBBF24; padding:8px 14px; border-radius:8px; text-decoration:none; font-size:0.8rem; font-weight:800; white-space:nowrap;">
+         Buka Spreadsheet (Input Manual) ↗
+       </a>`
+    : "";
+
+  banner.innerHTML = `
+    <div>
+      <strong style="display:block; font-size:0.9rem; color:#78350F; margin-bottom:2px;">
+        ⚠ Mode Pemeliharaan — Divisi ${divInfo.nama}
+      </strong>
+      <span>Database divisi sedang dalam pemeliharaan. Silakan lakukan input manual langsung di Spreadsheet.</span>
+    </div>
+    ${linkBtn}
+  `;
+}
