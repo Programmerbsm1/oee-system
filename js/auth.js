@@ -112,7 +112,7 @@ function renderMaintenanceBanner(divInfo) {
       </h1>
 
       <p style="margin:0 0 28px; font-size:0.9rem; line-height:1.6; color:#9CA3AF;">
-        Database divisi sedang dalam pemeliharaan. Untuk sementara, silakan lakukan input data secara manual langsung di Spreadsheet.
+        Sistem sedang dalam pemeliharaan. Untuk sementara, silakan lakukan input data secara manual langsung di Spreadsheet.
       </p>
 
       <div style="display:flex; flex-direction:column; gap:10px;">
