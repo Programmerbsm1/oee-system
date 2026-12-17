@@ -409,6 +409,9 @@ function renderUsersTable() {
     return;
   }
 
+  const eyeIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const eyeOffIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
   tbody.innerHTML = currentUsers.map((u, idx) => {
     const isAktif = String(u.status || "").toUpperCase() === "AKTIF";
     return `
@@ -417,7 +420,15 @@ function renderUsersTable() {
         <td style="font-weight:700;">${u.nama}</td>
         <td><span class="adm-badge is-role">${u.role}</span></td>
         <td>${u.divisi}</td>
-        <td><span class="adm-code-pill">${u.pin || "••••••"}</span></td>
+        <td>
+          <div style="display:inline-flex; align-items:center; gap:6px;">
+            <span class="adm-code-pill pin-display" id="pinText_${idx}" data-shown="0">••••••</span>
+            <button type="button" class="btn-eye-pin" data-idx="${idx}" title="Lihat/Sembunyikan PIN"
+              style="background:none; border:none; padding:4px; cursor:pointer; color:#6B7280; display:inline-flex; align-items:center;">
+              ${eyeIcon}
+            </button>
+          </div>
+        </td>
         <td>
           <span class="adm-badge ${isAktif ? "is-active" : "is-off"}">
             ${u.status}
@@ -429,6 +440,26 @@ function renderUsersTable() {
       </tr>
     `;
   }).join("");
+
+  tbody.querySelectorAll(".btn-eye-pin").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.idx);
+      const user = currentUsers[idx];
+      const textEl = document.getElementById(`pinText_${idx}`);
+      if (!textEl) return;
+
+      const isShown = textEl.dataset.shown === "1";
+      if (isShown) {
+        textEl.textContent = "••••••";
+        textEl.dataset.shown = "0";
+        btn.innerHTML = eyeIcon;
+      } else {
+        textEl.textContent = user.pin || "-";
+        textEl.dataset.shown = "1";
+        btn.innerHTML = eyeOffIcon;
+      }
+    });
+  });
 
   tbody.querySelectorAll(".btn-edit-usr").forEach((btn) => {
     btn.addEventListener("click", () => {
