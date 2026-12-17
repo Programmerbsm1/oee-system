@@ -129,7 +129,7 @@
       border-radius: 999px;
     }
 
-    /* HALAMAN WELCOME / KONSEP OEE */
+    /* HALAMAN KONSEP OEE */
     .welcome-wrap {
       width: 100%;
       max-width: 1120px;
@@ -137,87 +137,11 @@
       padding: 6px 0 32px;
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     }
-    .wlc-hero {
-      background: #18191D;
-      color: #FFFFFF;
-      border-radius: 18px;
-      padding: 26px 28px;
-      margin-bottom: 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 18px;
-      border: 1.5px solid #2E3038;
-      box-shadow: 0 12px 26px rgba(24, 25, 29, 0.12);
-    }
-    .wlc-badge {
-      display: inline-block;
-      background: rgba(245, 158, 11, 0.16);
-      color: #FBBF24;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      font-size: 0.71rem;
-      font-weight: 800;
-      letter-spacing: 0.75px;
-      text-transform: uppercase;
-      padding: 5px 11px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    .wlc-title {
-      font-size: 1.55rem;
-      font-weight: 800;
-      margin: 0 0 6px;
-      line-height: 1.25;
-      color: #FFFFFF;
-    }
-    .wlc-subtitle {
-      font-size: 0.88rem;
-      color: #D1D5DB;
-      margin: 0;
-      max-width: 580px;
-      line-height: 1.5;
-    }
-    .wlc-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .wlc-btn-primary {
-      background: #F59E0B;
-      color: #18191D;
-      border: none;
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .wlc-btn-primary:hover {
-      background: #FBBF24;
-      transform: translateY(-1px);
-    }
-    .wlc-btn-secondary {
-      background: #27272A;
-      color: #FFFFFF;
-      border: 1px solid #3F3F46;
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: border-color 0.15s ease;
-    }
-    .wlc-btn-secondary:hover {
-      border-color: #F59E0B;
-      color: #FBBF24;
-    }
     .oee-concept-card {
       background: #FFFFFF;
       border: 1px solid #E5E7EB;
       border-radius: 18px;
-      padding: 22px;
+      padding: 24px;
       box-shadow: 0 6px 20px rgba(17, 24, 39, 0.04);
     }
     .oee-concept-layout {
@@ -552,20 +476,6 @@
       <main class="workspace-canvas">
         <section id="tabWelcome" class="tab-panel">
           <div class="welcome-wrap">
-            <div class="wlc-hero">
-              <div>
-                <span class="wlc-badge">PT Bukit Surya Mas • Production Analytics</span>
-                <h1 class="wlc-title">Selamat Datang di Sistem OEE</h1>
-                <p class="wlc-subtitle">
-                  Pahami alur perhitungan <strong>Overall Equipment Effectiveness (OEE)</strong> di bawah ini agar setiap pencatatan output dan <em>losses</em> di lapangan akurat.
-                </p>
-              </div>
-              <div class="wlc-actions">
-                <button type="button" class="wlc-btn-primary" id="btnWlcToDashboard">Buka Dashboard OEE</button>
-                <button type="button" class="wlc-btn-secondary" id="btnWlcToInput">Input Produksi</button>
-              </div>
-            </div>
-
             <div class="oee-concept-card">
               <div class="oee-concept-layout">
                 <div class="oee-concept-side">
@@ -699,14 +609,6 @@
           pinEl.dataset.unmasked = isMasked ? "1" : "0";
         }, true);
       }
-
-      // Tombol CTA di halaman Welcome / Konsep OEE
-      document.getElementById("btnWlcToDashboard")?.addEventListener("click", () => {
-        document.querySelector('.tab-btn[data-tab="tabDashboard"]')?.click();
-      });
-      document.getElementById("btnWlcToInput")?.addEventListener("click", () => {
-        document.querySelector('.tab-btn[data-tab="tabInput"]')?.click();
-      });
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
