@@ -16,6 +16,7 @@ const btnLogin = document.getElementById("btnLogin");
 const loginError = document.getElementById("loginError");
 const divisionSelector = document.getElementById("divisionSelector");
 const navAdminBtn = document.getElementById("navAdminBtn");
+const navWelcomeBtn = document.querySelector('.tab-btn[data-tab="tabWelcome"]');
 const navInputBtn = document.querySelector('.tab-btn[data-tab="tabInput"]');
 const navDashboardBtn = document.querySelector('.tab-btn[data-tab="tabDashboard"]');
 
@@ -184,15 +185,17 @@ async function handleLogin(pinValue, isRestore = false) {
     setupRoleUI();
     renderMaintenanceBanner(res.data.divisionInfo);
 
-    if (isManagement) {
-      if (navDashboardBtn) navDashboardBtn.click();
+    // Saat baru login (bukan refresh), selalu arahkan ke Konsep OEE (tabWelcome)
+    if (!isRestore) {
+      sessionStorage.setItem("oee_active_tab", "tabWelcome");
+      if (navWelcomeBtn) navWelcomeBtn.click();
     } else {
-      const savedTab = sessionStorage.getItem("oee_active_tab");
-      if (savedTab) {
-        const targetBtn = document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
-        if (targetBtn && !targetBtn.classList.contains("hidden")) {
-          targetBtn.click();
-        }
+      const savedTab = sessionStorage.getItem("oee_active_tab") || "tabWelcome";
+      const targetBtn = document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
+      if (targetBtn && !targetBtn.classList.contains("hidden")) {
+        targetBtn.click();
+      } else if (navWelcomeBtn) {
+        navWelcomeBtn.click();
       }
     }
   } catch (err) {
