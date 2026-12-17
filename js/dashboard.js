@@ -922,6 +922,9 @@ function renderRecentPerhitunganSection() {
   const oldSec = document.getElementById("secRecentPerhitungan");
   if (oldSec) oldSec.remove();
 
+  // Sembunyikan tabel 10 Input Terbaru untuk role MANAGEMENT
+  if (currentAppState?.user?.role === "MANAGEMENT") return;
+
   const recentRows = rawPayload?.recentOutput || [];
 
   const section = document.createElement("div");
