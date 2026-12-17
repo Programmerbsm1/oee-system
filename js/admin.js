@@ -542,7 +542,8 @@ function openDivForm(div) {
   kodeEl.style.background = div ? "#E5E7EB" : "#FFFFFF";
 
   document.getElementById("divNama").value = div ? div.nama : "";
-  document.getElementById("divStatus").value = div ? div.status : "ONLINE";
+  const currentStatus = div ? String(div.status || "").trim().toUpperCase() : "ONLINE";
+  document.getElementById("divStatus").value = currentStatus === "MAINTENANCE" ? "MAINTENANCE" : "ONLINE";
   document.getElementById("divSsId").value = div ? div.ssId : "";
   document.getElementById("divMesin").value = div ? div.mesin : "";
   panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
