@@ -147,54 +147,56 @@
       margin: 0 0 6px;
       letter-spacing: -0.5px;
     }
-    .oee-concept-side h2 br {
-      display: none;
-    }
-    .oee-concept-side h2::after {
-      content: "";
-    }
     .oee-concept-side span {
       display: inline-block;
       font-size: 0.8rem;
       font-weight: 700;
       color: #6B7280;
     }
+    /* Wrapper agar di mobile bisa di-scroll horizontal tanpa merusak bentuk waterfall */
+    .oee-waterfall-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
+    }
     .oee-waterfall {
       display: flex;
       flex-direction: column;
       gap: 10px;
+      min-width: 680px; /* Jaga proporsi waterfall tetap seperti desktop */
     }
     .oee-row {
       display: flex;
+      flex-direction: row;
       gap: 10px;
       align-items: stretch;
       width: 100%;
     }
     .oee-block {
       border-radius: 12px;
-      padding: 12px 15px;
+      padding: 12px 14px;
       border: 1.5px solid #18191D;
       display: flex;
       flex-direction: column;
       justify-content: center;
       box-sizing: border-box;
-      overflow-wrap: break-word;
     }
     .oee-block-title {
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 800;
       margin: 0 0 4px;
     }
     .oee-block-desc {
-      font-size: 0.77rem;
-      line-height: 1.45;
+      font-size: 0.76rem;
+      line-height: 1.4;
       margin: 0;
     }
     .oee-block-list {
       margin: 4px 0 0;
       padding-left: 16px;
-      font-size: 0.75rem;
-      line-height: 1.45;
+      font-size: 0.74rem;
+      line-height: 1.4;
     }
     .blk-working {
       width: 100%;
@@ -236,8 +238,6 @@
 
     @media (max-width: 860px) {
       .oee-concept-card { padding: 16px; }
-      .oee-row { flex-direction: column; }
-      .w-73, .w-27, .w-47, .w-26, .w-30, .w-17, .w-18, .w-12 { width: 100%; }
     }
   </style>
 </head>
@@ -433,70 +433,72 @@
                   <span>Alur Waktu &amp; 8 Big Losses</span>
                 </div>
                 
-                <div class="oee-waterfall">
-                  <div class="oee-row">
-                    <div class="oee-block blk-working w-100">
-                      <h3 class="oee-block-title">Working Time (Waktu Kerja)</h3>
-                      <p class="oee-block-desc">
-                        8 &times; 60 = <strong>480 Menit</strong> / Shift &nbsp;&bull;&nbsp; 1 Hari = 24 Jam &nbsp;&bull;&nbsp; 1 Minggu = 7 Hari, 1 Tahun = 365/366 Hari
-                      </p>
+                <div class="oee-waterfall-scroll">
+                  <div class="oee-waterfall">
+                    <div class="oee-row">
+                      <div class="oee-block blk-working w-100">
+                        <h3 class="oee-block-title">Working Time (Waktu Kerja)</h3>
+                        <p class="oee-block-desc">
+                          8 &times; 60 = <strong>480 Menit</strong> / Shift &nbsp;&bull;&nbsp; 1 Hari = 24 Jam &nbsp;&bull;&nbsp; 1 Minggu = 7 Hari, 1 Tahun = 365/366 Hari
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div class="oee-row">
-                    <div class="oee-block blk-time w-73">
-                      <h3 class="oee-block-title">Loading Time</h3>
-                      <p class="oee-block-desc">Waktu yang disediakan untuk produksi (<em>Working Time &minus; Plan Down Time</em>)</p>
+                    <div class="oee-row">
+                      <div class="oee-block blk-time w-73">
+                        <h3 class="oee-block-title">Loading Time</h3>
+                        <p class="oee-block-desc">Waktu yang disediakan untuk produksi (<em>Working Time &minus; Plan Down Time</em>)</p>
+                      </div>
+                      <div class="oee-block blk-loss-plan w-27">
+                        <h3 class="oee-block-title">Plan Down Time</h3>
+                        <p class="oee-block-desc">Waktu yang direncanakan tidak produksi:</p>
+                        <ul class="oee-block-list">
+                          <li>Maintenance terencana</li>
+                          <li>No Order</li>
+                        </ul>
+                      </div>
                     </div>
-                    <div class="oee-block blk-loss-plan w-27">
-                      <h3 class="oee-block-title">Plan Down Time</h3>
-                      <p class="oee-block-desc">Waktu yang direncanakan tidak produksi:</p>
-                      <ul class="oee-block-list">
-                        <li>Maintenance terencana</li>
-                        <li>No Order</li>
-                      </ul>
-                    </div>
-                  </div>
 
-                  <div class="oee-row">
-                    <div class="oee-block blk-time w-47">
-                      <h3 class="oee-block-title">Operating Time</h3>
-                      <p class="oee-block-desc">(<em>Loading Time &minus; Downtime Loss</em>)</p>
+                    <div class="oee-row">
+                      <div class="oee-block blk-time w-47">
+                        <h3 class="oee-block-title">Operating Time</h3>
+                        <p class="oee-block-desc">(<em>Loading Time &minus; Downtime Loss</em>)</p>
+                      </div>
+                      <div class="oee-block blk-loss w-26">
+                        <h3 class="oee-block-title">Downtime Loss</h3>
+                        <ul class="oee-block-list">
+                          <li>Failure Loss</li>
+                          <li>Set Up &amp; Adjustment Loss</li>
+                          <li>Change Jig &amp; Tools</li>
+                          <li>Start Up</li>
+                          <li>Other Downtime</li>
+                        </ul>
+                      </div>
                     </div>
-                    <div class="oee-block blk-loss w-26">
-                      <h3 class="oee-block-title">Downtime Loss</h3>
-                      <ul class="oee-block-list">
-                        <li>Failure Loss</li>
-                        <li>Set Up &amp; Adjustment Loss</li>
-                        <li>Change Jig &amp; Tools</li>
-                        <li>Start Up</li>
-                        <li>Other Downtime</li>
-                      </ul>
-                    </div>
-                  </div>
 
-                  <div class="oee-row">
-                    <div class="oee-block blk-time w-30">
-                      <h3 class="oee-block-title">Net Operating Time</h3>
-                      <p class="oee-block-desc">(<em>Operating Time &minus; Performance Loss</em>)</p>
+                    <div class="oee-row">
+                      <div class="oee-block blk-time w-30">
+                        <h3 class="oee-block-title">Net Operating Time</h3>
+                        <p class="oee-block-desc">(<em>Operating Time &minus; Performance Loss</em>)</p>
+                      </div>
+                      <div class="oee-block blk-loss w-17">
+                        <h3 class="oee-block-title">Performance Loss</h3>
+                        <ul class="oee-block-list">
+                          <li>Minor Stop</li>
+                          <li>Speed Loss</li>
+                        </ul>
+                      </div>
                     </div>
-                    <div class="oee-block blk-loss w-17">
-                      <h3 class="oee-block-title">Performance Loss</h3>
-                      <ul class="oee-block-list">
-                        <li>Minor Stop</li>
-                        <li>Speed Loss</li>
-                      </ul>
-                    </div>
-                  </div>
 
-                  <div class="oee-row">
-                    <div class="oee-block blk-value w-18">
-                      <h3 class="oee-block-title">Value Operating Time</h3>
-                      <p class="oee-block-desc">Waktu murni menghasilkan produk bagus.</p>
-                    </div>
-                    <div class="oee-block blk-loss w-12">
-                      <h3 class="oee-block-title">Defect Loss</h3>
-                      <p class="oee-block-desc">Waktu terbuang akibat reject / defect.</p>
+                    <div class="oee-row">
+                      <div class="oee-block blk-value w-18">
+                        <h3 class="oee-block-title">Value Operating Time</h3>
+                        <p class="oee-block-desc">Waktu murni menghasilkan produk bagus.</p>
+                      </div>
+                      <div class="oee-block blk-loss w-12">
+                        <h3 class="oee-block-title">Defect Loss</h3>
+                        <p class="oee-block-desc">Waktu terbuang akibat reject / defect.</p>
+                      </div>
                     </div>
                   </div>
                 </div>
