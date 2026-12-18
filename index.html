@@ -16,18 +16,13 @@
     }
 
     /* GLOBAL LOADING MODAL (SERAGAM DENGAN PRODUCTION ANALYTICS) */
-    @keyframes globalStripeMove {
-      0% { background-position: 0 0; }
-      100% { background-position: 28px 0; }
-    }
     @keyframes globalPulseDot {
       0%, 100% { transform: scale(1); opacity: 1; }
       50% { transform: scale(1.45); opacity: 0.45; }
     }
-    @keyframes globalIndeterminate {
-      0% { width: 20%; margin-left: 0%; }
-      50% { width: 56%; margin-left: 24%; }
-      100% { width: 22%; margin-left: 78%; }
+    @keyframes globalSlideSmooth {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
     }
 
     #loadingOverlay.overlay {
@@ -103,30 +98,19 @@
     }
     .global-progress-track {
       width: 100%;
-      height: 8px;
+      height: 6px;
       background: #27272A;
       border-radius: 999px;
       overflow: hidden;
+      position: relative;
     }
     .global-progress-fill {
       height: 100%;
-      width: 45%;
-      background-color: #F59E0B;
-      background-image: linear-gradient(
-        45deg,
-        rgba(255, 255, 255, 0.24) 25%,
-        transparent 25%,
-        transparent 50%,
-        rgba(255, 255, 255, 0.24) 50%,
-        rgba(255, 255, 255, 0.24) 75%,
-        transparent 75%,
-        transparent
-      );
-      background-size: 28px 28px;
-      animation:
-        globalStripeMove 0.7s linear infinite,
-        globalIndeterminate 1.4s ease-in-out infinite;
+      width: 32%;
+      background: linear-gradient(90deg, #D97706, #FBBF24, #F59E0B);
       border-radius: 999px;
+      will-change: transform;
+      animation: globalSlideSmooth 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
 
     /* HALAMAN KONSEP OEE */
