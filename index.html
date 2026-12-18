@@ -129,27 +129,33 @@
       box-shadow: 0 6px 20px rgba(17, 24, 39, 0.04);
     }
     .oee-concept-layout {
-      display: grid;
-      grid-template-columns: 165px 1fr;
-      gap: 22px;
-      align-items: center;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
     .oee-concept-side {
       text-align: center;
-      padding-right: 16px;
-      border-right: 2px solid #F3F4F6;
+      padding: 0 0 14px;
+      border-right: none;
+      border-bottom: 2px solid #F3F4F6;
     }
     .oee-concept-side h2 {
-      font-size: 1.8rem;
+      font-size: 1.6rem;
       font-weight: 900;
       line-height: 1.15;
       color: #18191D;
-      margin: 0 0 8px;
+      margin: 0 0 6px;
       letter-spacing: -0.5px;
+    }
+    .oee-concept-side h2 br {
+      display: none;
+    }
+    .oee-concept-side h2::after {
+      content: "";
     }
     .oee-concept-side span {
       display: inline-block;
-      font-size: 0.74rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: #6B7280;
     }
@@ -171,6 +177,8 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
+      box-sizing: border-box;
+      overflow-wrap: break-word;
     }
     .oee-block-title {
       font-size: 0.94rem;
@@ -226,52 +234,10 @@
     .w-18  { width: 18%; }
     .w-12  { width: 12%; }
 
-    .oee-formula-strip {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 18px;
-    }
-    .oee-f-card {
-      background: #F9FAFB;
-      border: 1px solid #E5E7EB;
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-    .oee-f-card.is-main {
-      background: #18191D;
-      border-color: #18191D;
-      color: #FFFFFF;
-    }
-    .oee-f-label {
-      font-size: 0.71rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: #6B7280;
-      margin-bottom: 3px;
-    }
-    .oee-f-card.is-main .oee-f-label { color: #FBBF24; }
-    .oee-f-eq {
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #111827;
-    }
-    .oee-f-card.is-main .oee-f-eq { color: #FFFFFF; }
-
     @media (max-width: 860px) {
-      .oee-concept-layout { grid-template-columns: 1fr; }
-      .oee-concept-side {
-        border-right: none;
-        border-bottom: 2px solid #F3F4F6;
-        padding-right: 0;
-        padding-bottom: 12px;
-      }
+      .oee-concept-card { padding: 16px; }
       .oee-row { flex-direction: column; }
       .w-73, .w-27, .w-47, .w-26, .w-30, .w-17, .w-18, .w-12 { width: 100%; }
-      .oee-formula-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 480px) {
-      .oee-formula-strip { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -463,10 +429,10 @@
             <div class="oee-concept-card">
               <div class="oee-concept-layout">
                 <div class="oee-concept-side">
-                  <h2>KONSEP<br>OEE</h2>
+                  <h2>KONSEP OEE</h2>
                   <span>Alur Waktu &amp; 8 Big Losses</span>
                 </div>
-
+                
                 <div class="oee-waterfall">
                   <div class="oee-row">
                     <div class="oee-block blk-working w-100">
