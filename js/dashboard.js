@@ -1056,6 +1056,11 @@ async function loadDashboardPayloadWithProgress(forceRefresh = false) {
         }
       }
     } catch (e) {}
+  } else {
+    // TAMBAHAN: hapus cache browser semua divisi saat klik "Muat Ulang Data"
+    Object.keys(sessionStorage).forEach((k) => {
+      if (k.startsWith("OEE_DASH_CACHE_V4_")) sessionStorage.removeItem(k);
+    });
   }
 
   setSyncButtonState(true);
