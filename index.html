@@ -238,6 +238,42 @@
 
     @media (max-width: 860px) {
       .oee-concept-card { padding: 16px; }
+
+      /* Tampilkan kembali Nama User & Tombol Keluar Sesi di Mobile */
+      .sidebar-footer {
+        display: flex !important;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        border-top: 1px solid #2E3038;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .sidebar-user-card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        min-width: 0;
+      }
+      .sidebar-user-card .user-meta {
+        min-width: 0;
+      }
+      .sidebar-user-card .user-name,
+      .sidebar-user-card .user-role {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .btn-logout-side {
+        width: auto !important;
+        padding: 6px 12px !important;
+        margin: 0 !important;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
     }
   </style>
 </head>
