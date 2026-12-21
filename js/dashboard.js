@@ -417,6 +417,7 @@ export async function initDashboard(appState) {
       }
       .db-div-dropdown {
         height: 40px;
+        min-width: 170px;
         padding: 0 14px;
         font-size: 0.88rem;
         font-weight: 700;
@@ -425,6 +426,11 @@ export async function initDashboard(appState) {
         border: 1.5px solid #F59E0B;
         border-radius: 10px;
         cursor: pointer;
+      }
+      .db-div-dropdown option {
+        background: #18191D;
+        color: #FFFFFF;
+        font-weight: 600;
       }
       .db-kpi-5grid {
         display: grid;
@@ -775,8 +781,6 @@ export async function initDashboard(appState) {
     selectedAreaScope = nextAreaScope;
     selectedLossCategory = null;
 
-    dd.blur();
-
     if (isSameDivisionSheet) {
       renderAllViewsFromPayload();
       return;
@@ -830,6 +834,7 @@ export async function initDashboard(appState) {
   });
 
   renderSpreadsheetSection(appState);
+  populateDivisionDropdown();
   await loadDashboardPayloadWithProgress(false);
 }
 
@@ -1121,15 +1126,27 @@ function formatNumID(num, decimals = 1) {
 
 function populateDivisionDropdown() {
   const dd = document.getElementById("dbDivisionDropdown");
-  if (!dd || !rawPayload?.allDivisionCards) return;
+  if (!dd) return;
 
-  const currentVal = selectedAreaScope !== "ALL"
-    ? `${rawPayload.divisionCode}::${selectedAreaScope}`
-    : rawPayload.divisionCode;
+  // Gunakan allDivisionCards jika sudah ada, jika belum fallback ke divisionsList dari initData
+  const sourceList = (rawPayload?.allDivisionCards && rawPayload.allDivisionCards.length > 0)
+    ? rawPayload.allDivisionCards.map((c) => ({
+        value: c.area && c.area !== "ALL" ? `${c.kode}::${c.area}` : c.kode,
+        label: c.nama
+      }))
+    : (currentAppState?.initData?.divisionsList || []).map((d) => ({
+        value: d.kode,
+        label: d.nama
+      }));
 
-  const newValues = rawPayload.allDivisionCards.map((c) =>
-    c.area !== "ALL" ? `${c.kode}::${c.area}` : c.kode
-  );
+  if (!sourceList.length) return;
+
+  const activeDiv = rawPayload?.divisionCode || currentAppState?.activeDivisi || "";
+  const currentVal = selectedAreaScope && selectedAreaScope !== "ALL"
+    ? `${activeDiv}::${selectedAreaScope}`
+    : activeDiv;
+
+  const newValues = sourceList.map((s) => s.value);
   const existingValues = [...dd.options].map((o) => o.value);
 
   const isSameOptions =
@@ -1137,14 +1154,18 @@ function populateDivisionDropdown() {
     newValues.every((v, idx) => v === existingValues[idx]);
 
   if (!isSameOptions) {
-    dd.innerHTML = rawPayload.allDivisionCards.map((c) => {
-      const optVal = c.area !== "ALL" ? `${c.kode}::${c.area}` : c.kode;
-      return `<option value="${optVal}">${c.nama}</option>`;
-    }).join("");
+    dd.innerHTML = sourceList
+      .map((s) => `<option value="${s.value}">${s.label}</option>`)
+      .join("");
   }
 
-  if (dd.value !== currentVal && newValues.includes(currentVal)) {
+  // Pastikan selalu ada opsi yang terpilih agar tidak tampil kotak kosong
+  if (newValues.includes(currentVal)) {
     dd.value = currentVal;
+  } else if (newValues.includes(activeDiv)) {
+    dd.value = activeDiv;
+  } else if (newValues.length > 0) {
+    dd.value = newValues[0];
   }
 }
 
