@@ -236,43 +236,92 @@
     .w-18  { width: 18%; }
     .w-12  { width: 12%; }
 
+    /* MOBILE PROFILE DROPDOWN (Hanya muncul di layar mobile) */
+    .mobile-profile-wrap {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 1050;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .mobile-profile-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1.5px solid #F59E0B;
+      color: #FBBF24;
+      font-weight: 800;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .mobile-profile-menu {
+      position: absolute;
+      top: 44px;
+      right: 0;
+      width: 210px;
+      background: #1E2026;
+      border: 1px solid #323540;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mobile-profile-menu.hidden {
+      display: none !important;
+    }
+    .mobile-profile-info {
+      border-bottom: 1px solid #2E3038;
+      padding-bottom: 10px;
+    }
+    .mobile-profile-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.3;
+    }
+    .mobile-profile-role {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #9CA3AF;
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .mobile-logout-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #FCA5A5;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mobile-logout-btn:active {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
     @media (max-width: 860px) {
       .oee-concept-card { padding: 16px; }
-
-      /* Tampilkan kembali Nama User & Tombol Keluar Sesi di Mobile */
-      .sidebar-footer {
-        display: flex !important;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 14px;
-        border-top: 1px solid #2E3038;
-        width: 100%;
-        box-sizing: border-box;
+      .mobile-profile-wrap {
+        display: block;
       }
-      .sidebar-user-card {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 0;
-        min-width: 0;
-      }
-      .sidebar-user-card .user-meta {
-        min-width: 0;
-      }
-      .sidebar-user-card .user-name,
-      .sidebar-user-card .user-role {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .btn-logout-side {
-        width: auto !important;
-        padding: 6px 12px !important;
-        margin: 0 !important;
-        flex-shrink: 0;
-        white-space: nowrap;
+      .sidebar-brand {
+        padding-right: 52px; /* Beri ruang agar judul tidak bertabrakan dengan bulatan profil */
       }
     }
   </style>
@@ -368,6 +417,27 @@
 
   <!-- SHELL UTAMA APLIKASI -->
   <div id="mainApp" class="app-shell hidden">
+
+    <!-- IKON PROFIL & KELUAR SESI KHUSUS MOBILE (Pojok Kanan Atas) -->
+    <div class="mobile-profile-wrap" id="mobileProfileWrap">
+      <button type="button" class="mobile-profile-btn" id="mobileProfileBtn" aria-label="Menu Profil">
+        <span id="mobileUserAvatar">U</span>
+      </button>
+      <div class="mobile-profile-menu hidden" id="mobileProfileMenu">
+        <div class="mobile-profile-info">
+          <div class="mobile-profile-name" id="mobileUserNameText">Memuat...</div>
+          <div class="mobile-profile-role" id="mobileUserRoleText">Role</div>
+        </div>
+        <button type="button" class="mobile-logout-btn" id="mobileBtnLogout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Keluar Sesi</span>
+        </button>
+      </div>
+    </div>
     
     <!-- SIDEBAR NAVIGASI KIRI -->
     <aside class="sidebar">
@@ -578,6 +648,54 @@
           pinEl.dataset.unmasked = isMasked ? "1" : "0";
         }, true);
       }
+    })();
+
+    // Sinkronisasi otomatis Nama, Role, Inisial, dan Tombol Keluar Sesi untuk Menu Profil Mobile
+    (function () {
+      const srcAvatar = document.getElementById("userAvatar");
+      const srcName = document.getElementById("userNameText");
+      const srcRole = document.getElementById("userRoleText");
+      const srcLogout = document.getElementById("btnLogout");
+
+      const mobAvatar = document.getElementById("mobileUserAvatar");
+      const mobName = document.getElementById("mobileUserNameText");
+      const mobRole = document.getElementById("mobileUserRoleText");
+      const mobBtn = document.getElementById("mobileProfileBtn");
+      const mobMenu = document.getElementById("mobileProfileMenu");
+      const mobLogout = document.getElementById("mobileBtnLogout");
+      const mobWrap = document.getElementById("mobileProfileWrap");
+
+      function syncProfile() {
+        if (srcAvatar && mobAvatar) mobAvatar.textContent = srcAvatar.textContent;
+        if (srcName && mobName) mobName.textContent = srcName.textContent;
+        if (srcRole && mobRole) mobRole.textContent = srcRole.textContent;
+      }
+
+      const observer = new MutationObserver(syncProfile);
+      if (srcAvatar) observer.observe(srcAvatar, { childList: true, characterData: true, subtree: true });
+      if (srcName) observer.observe(srcName, { childList: true, characterData: true, subtree: true });
+      if (srcRole) observer.observe(srcRole, { childList: true, characterData: true, subtree: true });
+      syncProfile();
+
+      if (mobBtn && mobMenu) {
+        mobBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          mobMenu.classList.toggle("hidden");
+        });
+      }
+
+      if (mobLogout && srcLogout) {
+        mobLogout.addEventListener("click", () => {
+          mobMenu.classList.add("hidden");
+          srcLogout.click();
+        });
+      }
+
+      document.addEventListener("click", (e) => {
+        if (mobWrap && mobMenu && !mobWrap.contains(e.target)) {
+          mobMenu.classList.add("hidden");
+        }
+      });
     })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
