@@ -1087,7 +1087,8 @@ async function loadDashboardPayloadWithProgress(forceRefresh = false) {
   try {
     const res = await apiGet({
       action: "dashboard",
-      divisi: divCode
+      divisi: divCode,
+      force: forceRefresh ? "1" : "0"
     });
 
     clearInterval(progressTimer);
