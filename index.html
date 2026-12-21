@@ -658,7 +658,6 @@
       const srcAvatar = document.getElementById("userAvatar");
       const srcName = document.getElementById("userNameText");
       const srcRole = document.getElementById("userRoleText");
-      const srcLogout = document.getElementById("btnLogout");
 
       const mobAvatar = document.getElementById("mobileUserAvatar");
       const mobName = document.getElementById("mobileUserNameText");
@@ -687,12 +686,20 @@
         });
       }
 
-      if (mobLogout && srcLogout) {
+      // Langsung jalankan logika logout yang sama dengan js/auth.js (dijamin 1x klik)
+      if (mobLogout) {
         mobLogout.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
+          sessionStorage.removeItem("oee_pin");
+          sessionStorage.removeItem("oee_active_div");
+          sessionStorage.removeItem("oee_active_tab");
+          const pinInput = document.getElementById("pinInput");
+          if (pinInput) pinInput.value = "";
           mobMenu.classList.add("hidden");
-          srcLogout.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+          document.getElementById("mainApp")?.classList.add("hidden");
+          document.getElementById("loginModal")?.classList.remove("hidden");
+          document.getElementById("maintenanceFullScreen")?.remove();
         });
       }
 
