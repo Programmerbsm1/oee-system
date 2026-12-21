@@ -236,10 +236,10 @@
     .w-18  { width: 18%; }
     .w-12  { width: 12%; }
 
-    /* MOBILE PROFILE DROPDOWN (Hanya muncul di layar mobile) */
+    /* MOBILE PROFILE DROPDOWN (Hanya muncul di layar mobile, tidak melayang) */
     .mobile-profile-wrap {
       display: none;
-      position: fixed;
+      position: absolute;
       top: 14px;
       right: 16px;
       z-index: 1050;
@@ -259,7 +259,6 @@
       justify-content: center;
       cursor: pointer;
       padding: 0;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     }
     .mobile-profile-menu {
       position: absolute;
@@ -310,6 +309,7 @@
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .mobile-logout-btn:active {
       background: rgba(239, 68, 68, 0.25);
@@ -317,6 +317,9 @@
 
     @media (max-width: 860px) {
       .oee-concept-card { padding: 16px; }
+      .sidebar {
+        position: relative !important; /* Kunci agar tombol profil diam di header, tidak melayang */
+      }
       .mobile-profile-wrap {
         display: block;
       }
@@ -417,30 +420,30 @@
 
   <!-- SHELL UTAMA APLIKASI -->
   <div id="mainApp" class="app-shell hidden">
-
-    <!-- IKON PROFIL & KELUAR SESI KHUSUS MOBILE (Pojok Kanan Atas) -->
-    <div class="mobile-profile-wrap" id="mobileProfileWrap">
-      <button type="button" class="mobile-profile-btn" id="mobileProfileBtn" aria-label="Menu Profil">
-        <span id="mobileUserAvatar">U</span>
-      </button>
-      <div class="mobile-profile-menu hidden" id="mobileProfileMenu">
-        <div class="mobile-profile-info">
-          <div class="mobile-profile-name" id="mobileUserNameText">Memuat...</div>
-          <div class="mobile-profile-role" id="mobileUserRoleText">Role</div>
-        </div>
-        <button type="button" class="mobile-logout-btn" id="mobileBtnLogout">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-          <span>Keluar Sesi</span>
-        </button>
-      </div>
-    </div>
     
     <!-- SIDEBAR NAVIGASI KIRI -->
     <aside class="sidebar">
+      <!-- IKON PROFIL & KELUAR SESI KHUSUS MOBILE (Pojok Kanan Atas, diam di header) -->
+      <div class="mobile-profile-wrap" id="mobileProfileWrap">
+        <button type="button" class="mobile-profile-btn" id="mobileProfileBtn" aria-label="Menu Profil">
+          <span id="mobileUserAvatar">U</span>
+        </button>
+        <div class="mobile-profile-menu hidden" id="mobileProfileMenu">
+          <div class="mobile-profile-info">
+            <div class="mobile-profile-name" id="mobileUserNameText">Memuat...</div>
+            <div class="mobile-profile-role" id="mobileUserRoleText">Role</div>
+          </div>
+          <button type="button" class="mobile-logout-btn" id="mobileBtnLogout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Keluar Sesi</span>
+          </button>
+        </div>
+      </div>
+
       <div class="sidebar-brand">
         <div class="brand-logo">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -685,9 +688,11 @@
       }
 
       if (mobLogout && srcLogout) {
-        mobLogout.addEventListener("click", () => {
+        mobLogout.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           mobMenu.classList.add("hidden");
-          srcLogout.click();
+          srcLogout.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         });
       }
 
