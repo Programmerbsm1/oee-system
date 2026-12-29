@@ -1,7 +1,15 @@
-import { apiPost, showDialog } from "./api.js";
+import { apiGet, apiPost, showDialog } from "./api.js";
 
 let currentState = null;
 let hasUnsavedChanges = false;
+let isSubmitting = false;
+
+// State status shift terpakai (Tanggal + Mesin)
+let usedShiftsMap = {};
+let isTrainingDiv = false;
+let shiftCheckSeq = 0;
+let shiftCheckTimer = null;
+let lastCheckedKey = "";
 
 // Perhitungan Week dimulai dari hari Minggu - Sabtu
 function getSundayStartWeek(dateStr) {
@@ -105,6 +113,7 @@ function isValidItemCode(valStr) {
 }
 
 function setFieldError(inputEl, message) {
+  if (!inputEl) return;
   const fieldWrap = inputEl.closest(".saas-field");
   if (!fieldWrap) return;
   let hint = fieldWrap.querySelector(".field-error-hint");
@@ -123,9 +132,158 @@ function setFieldError(inputEl, message) {
   }
 }
 
+function setShiftHint(text, stateClass = "") {
+  const hint = document.getElementById("shiftStatusHint");
+  if (!hint) return;
+  hint.className = stateClass ? `shift-status-hint ${stateClass}` : "shift-status-hint";
+  hint.textContent = text;
+}
+
+function resetShiftOptionsUI() {
+  const inpShift = document.getElementById("inpShift");
+  if (!inpShift) return;
+  ["1", "2", "3"].forEach((n) => {
+    const opt = inpShift.querySelector(`option[value="SHIFT ${n}"]`);
+    if (opt) {
+      opt.disabled = false;
+      opt.textContent = `SHIFT ${n}`;
+    }
+  });
+}
+
+function applyUsedShiftsUI(usedMap) {
+  const inpShift = document.getElementById("inpShift");
+  if (!inpShift) return;
+
+  const prevValue = inpShift.value;
+  let wasReset = false;
+  const usedLabels = [];
+
+  ["1", "2", "3"].forEach((n) => {
+    const opt = inpShift.querySelector(`option[value="SHIFT ${n}"]`);
+    if (!opt) return;
+    const info = usedMap[n];
+    if (info && !isTrainingDiv) {
+      const opText = info.operator || "-";
+      opt.disabled = true;
+      opt.textContent = `SHIFT ${n} — Sudah diinput (${opText})`;
+      usedLabels.push(`Shift ${n} (${opText})`);
+      if (prevValue === `SHIFT ${n}`) {
+        inpShift.value = "";
+        wasReset = true;
+      }
+    } else {
+      opt.disabled = false;
+      opt.textContent = `SHIFT ${n}`;
+    }
+  });
+
+  if (wasReset) {
+    const prevNum = prevValue.replace(/^SHIFT\s*/i, "").trim();
+    const op = usedMap[prevNum]?.operator || "-";
+    setShiftHint(
+      `${prevValue} sudah tercatat (${op}) pada tanggal & mesin ini. Pilih shift lain.`,
+      "is-warn"
+    );
+  } else if (usedLabels.length >= 3) {
+    setShiftHint(
+      "Semua shift (1, 2, 3) sudah diinput untuk tanggal & mesin ini.",
+      "is-danger"
+    );
+  } else if (usedLabels.length > 0) {
+    setShiftHint(
+      `Sudah tercatat: ${usedLabels.join(", ")} — pilih shift yang belum diinput.`,
+      "is-warn"
+    );
+  } else {
+    setShiftHint("Belum ada laporan untuk tanggal & mesin ini.", "is-ok");
+  }
+}
+
+function scheduleRefreshUsedShifts(delayMs = 0, force = false) {
+  clearTimeout(shiftCheckTimer);
+  shiftCheckTimer = setTimeout(() => {
+    refreshUsedShifts(force);
+  }, delayMs);
+}
+
+async function refreshUsedShifts(force = false) {
+  const inpTanggalDisplay = document.getElementById("inpTanggalDisplay");
+  const inpMesin = document.getElementById("inpMesin");
+  const inpShift = document.getElementById("inpShift");
+  if (!inpTanggalDisplay || !inpMesin || !inpShift || !currentState) return;
+
+  const activeDiv = currentState.activeDivisi || currentState.initData?.divisionInfo?.kode || "";
+  isTrainingDiv = String(activeDiv).toUpperCase().trim() === "TRAINING";
+
+  if (isTrainingDiv) {
+    usedShiftsMap = {};
+    lastCheckedKey = "";
+    resetShiftOptionsUI();
+    setShiftHint("Mode TRAINING — semua shift boleh diinput berulang.", "");
+    return;
+  }
+
+  const tanggal = display2ToIsoDate(inpTanggalDisplay.value);
+  const mesin = inpMesin.value;
+
+  if (!tanggal || !mesin) {
+    shiftCheckSeq++;
+    usedShiftsMap = {};
+    lastCheckedKey = "";
+    resetShiftOptionsUI();
+    setShiftHint("", "");
+    return;
+  }
+
+  const key = `${activeDiv}|${tanggal}|${mesin}`;
+  if (!force && key === lastCheckedKey) return;
+
+  const mySeq = ++shiftCheckSeq;
+  lastCheckedKey = key;
+  usedShiftsMap = {};
+  resetShiftOptionsUI();
+  setFieldError(inpShift, "");
+  setShiftHint("Memeriksa shift yang sudah diinput...", "is-loading");
+
+  try {
+    const res = await apiGet(
+      { action: "used_shifts", divisi: activeDiv, tanggal, mesin },
+      "",
+      { silent: true, timeoutMs: 20000 }
+    );
+    if (mySeq !== shiftCheckSeq) return;
+
+    if (res.isTraining) {
+      isTrainingDiv = true;
+      usedShiftsMap = {};
+      resetShiftOptionsUI();
+      setShiftHint("Mode TRAINING — semua shift boleh diinput berulang.", "");
+      return;
+    }
+
+    usedShiftsMap = res.usedShifts || {};
+    applyUsedShiftsUI(usedShiftsMap);
+  } catch (err) {
+    if (mySeq !== shiftCheckSeq) return;
+    lastCheckedKey = "";
+    usedShiftsMap = {};
+    resetShiftOptionsUI();
+    setShiftHint(
+      "Status shift belum terbaca (validasi duplikat tetap dicek saat simpan).",
+      "is-loading"
+    );
+  }
+}
+
 export function initForm(appState) {
   currentState = appState;
   hasUnsavedChanges = false;
+  isSubmitting = false;
+  usedShiftsMap = {};
+  lastCheckedKey = "";
+  clearTimeout(shiftCheckTimer);
+  shiftCheckSeq++;
 
   if (!window.__oeeBeforeUnloadAttached) {
     window.__oeeBeforeUnloadAttached = true;
@@ -211,6 +369,22 @@ export function initForm(appState) {
         border-color: #F59E0B;
         box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
       }
+      .saas-field select option:disabled {
+        color: #9CA3AF;
+        background: #F9FAFB;
+      }
+      .shift-status-hint {
+        margin-top: 5px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: #6B7280;
+        min-height: 16px;
+      }
+      .shift-status-hint.is-loading { color: #6B7280; }
+      .shift-status-hint.is-warn { color: #B45309; }
+      .shift-status-hint.is-danger { color: #DC2626; }
+      .shift-status-hint.is-ok { color: #047857; }
       .date-dmy-wrap {
         position: relative;
         display: flex;
@@ -610,10 +784,12 @@ export function initForm(appState) {
         <div class="saas-field">
           <label for="inpShift">Shift</label>
           <select id="inpShift">
+            <option value="">-- Pilih Shift --</option>
             <option value="SHIFT 1">SHIFT 1</option>
             <option value="SHIFT 2">SHIFT 2</option>
             <option value="SHIFT 3">SHIFT 3</option>
           </select>
+          <div id="shiftStatusHint" class="shift-status-hint"></div>
         </div>
         <div class="saas-field">
           <label for="inpOperator">Nama Operator</label>
@@ -645,9 +821,12 @@ export function initForm(appState) {
     </button>
   `;
 
-  container.addEventListener("input", () => {
-    hasUnsavedChanges = true;
-  });
+  if (!container.dataset.inputListenerAttached) {
+    container.dataset.inputListenerAttached = "1";
+    container.addEventListener("input", () => {
+      hasUnsavedChanges = true;
+    });
+  }
 
   const guideModal = document.getElementById("guideLossModal");
   document.getElementById("btnOpenGuide").addEventListener("click", () => guideModal.classList.remove("hidden"));
@@ -671,6 +850,8 @@ export function initForm(appState) {
   const btnPickDate = document.getElementById("btnPickDate");
   const inpWeek = document.getElementById("inpWeek");
   const inpPolaShift = document.getElementById("inpPolaShift");
+  const inpMesin = document.getElementById("inpMesin");
+  const inpShift = document.getElementById("inpShift");
 
   const applyIsoDate = (isoVal) => {
     if (!isoVal) return;
@@ -682,6 +863,7 @@ export function initForm(appState) {
       inpPolaShift.value = getDefaultPolaShift(isoVal);
     }
     recalculateAll();
+    scheduleRefreshUsedShifts(0);
   };
 
   btnPickDate.addEventListener("click", () => {
@@ -715,6 +897,14 @@ export function initForm(appState) {
         inpPolaShift.value = getDefaultPolaShift(iso);
       }
       recalculateAll();
+      scheduleRefreshUsedShifts(350);
+    } else {
+      shiftCheckSeq++;
+      clearTimeout(shiftCheckTimer);
+      usedShiftsMap = {};
+      lastCheckedKey = "";
+      resetShiftOptionsUI();
+      setShiftHint("", "");
     }
   });
 
@@ -723,9 +913,23 @@ export function initForm(appState) {
     if (!iso) {
       inpTanggalISO.value = "";
       setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yy (contoh: 14/12/26).");
+      shiftCheckSeq++;
+      usedShiftsMap = {};
+      lastCheckedKey = "";
+      resetShiftOptionsUI();
+      setShiftHint("", "");
     } else {
       setFieldError(inpTanggalDisplay, "");
     }
+  });
+
+  inpMesin.addEventListener("change", () => {
+    setFieldError(inpShift, "");
+    scheduleRefreshUsedShifts(0);
+  });
+
+  inpShift.addEventListener("change", () => {
+    setFieldError(inpShift, "");
   });
 
   inpPolaShift.addEventListener("change", recalculateAll);
@@ -737,11 +941,9 @@ export function initForm(appState) {
 
   // Sinkronisasi otomatis Area Produksi <-> Mesin untuk SPC_ADD
   const inpAreaSpesifik = document.getElementById("inpAreaSpesifik");
-  const inpMesin = document.getElementById("inpMesin");
-
   if (inpAreaSpesifik && inpMesin) {
     const areaMachineMap = {
-      SPC: ["SHJ36D5"],
+      SPC: ["SHJ30D5"],
       Additive: ["TE65"]
     };
 
@@ -751,10 +953,14 @@ export function initForm(appState) {
       inpMesin.innerHTML = allowedMachines
         .map((m) => `<option value="${m}">${m}</option>`)
         .join("");
+      setFieldError(inpShift, "");
+      scheduleRefreshUsedShifts(0);
     };
 
     inpAreaSpesifik.addEventListener("change", syncMesinByArea);
-    syncMesinByArea(); // Jalankan langsung saat form pertama kali dibuka (default SPC -> SHJ36D5)
+    syncMesinByArea();
+  } else {
+    scheduleRefreshUsedShifts(0);
   }
 }
 
@@ -1147,257 +1353,284 @@ function recalculateAll() {
 }
 
 async function handleSubmitForm() {
-  const inpTanggalDisplay = document.getElementById("inpTanggalDisplay");
-  const tanggalDisplay = inpTanggalDisplay.value.trim();
-  const tanggal = display2ToIsoDate(tanggalDisplay);
-  const week = document.getElementById("inpWeek").value;
-  const areaSelected = document.getElementById("inpAreaSpesifik")?.value || currentState.initData.divisionInfo.nama;
-  const mesin = document.getElementById("inpMesin").value;
-  const shift = document.getElementById("inpShift").value;
-  const inpOperatorEl = document.getElementById("inpOperator");
-  const operator = inpOperatorEl.value.trim().toUpperCase();
-  inpOperatorEl.value = operator;
-  const inputBy = currentState.user?.nama || "";
+  if (isSubmitting) return;
 
-  if (!tanggal) {
-    setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yy (contoh: 14/12/26).");
-    await showDialog({
-      title: "Tanggal Produksi Tidak Valid",
-      message: "Harap isi Tanggal Produksi dengan format dd/mm/yy (contoh: 14/12/26)."
-    });
-    return;
-  }
-
-  if (!operator) {
-    await showDialog({
-      title: "Identitas Produksi Belum Lengkap",
-      message: "Harap isi Nama Operator terlebih dahulu."
-    });
-    return;
-  }
-
-  const prodRows = document.querySelectorAll(".prod-row");
-  const lossBlocks = document.querySelectorAll(".loss-block");
-
-  const produksi = [];
-  const losses = [];
-  let totalWorkingTime = 0;
-
-  for (let idx = 0; idx < prodRows.length; idx++) {
-    const row = prodRows[idx];
-    const prodLabel = `Produk ${idx + 1}`;
-
-    const inpProduk = row.querySelector(".inp-produk");
-    const inpSpeed = row.querySelector(".inp-speed");
-    const inpOutput = row.querySelector(".inp-output");
-    const inpWaste = row.querySelector(".inp-waste");
-    const inpRpm = row.querySelector(".inp-rpm");
-    const inpFeeding = row.querySelector(".inp-feeding");
-
-    inpProduk.value = inpProduk.value.toUpperCase();
-    const rawProduk = inpProduk.value;
-    const speedStr = inpSpeed.value.trim();
-    const outputStr = inpOutput.value.trim();
-    const wasteStr = inpWaste.value.trim();
-    const workingTimeProd = Number(row.querySelector(".inp-wt-prod").value) || 0;
-    const rpmStr = inpRpm.value.trim();
-    const feedingStr = inpFeeding.value.trim();
-
-    if (!rawProduk) {
-      setFieldError(inpProduk, "Kode item wajib diisi.");
-      await showDialog({ title: "Kode Item Kosong", message: `Harap isi Kode Item Produk pada ${prodLabel}.` });
-      return;
-    }
-    if (!isValidItemCode(rawProduk)) {
-      setFieldError(inpProduk, 'Tulis menyambung (huruf & angka saja, tanpa spasi, "-", atau "_").');
-      await showDialog({
-        title: "Format Kode Item Tidak Valid",
-        message: `Kode item "${rawProduk}" pada ${prodLabel} tidak sesuai standar.\n\nGunakan huruf kapital dan angka yang menyambung tanpa spasi, tanda hubung (-), atau garis bawah (_). Contoh: MBBK7501.`
-      });
-      return;
-    }
-
-    const decChecks = [
-      { str: speedStr, name: "Speed (kg/menit)", el: inpSpeed },
-      { str: outputStr, name: "Output (kg)", el: inpOutput },
-      { str: wasteStr, name: "Residu / Waste (kg)", el: inpWaste }
-    ];
-
-    for (const item of decChecks) {
-      if (item.str === "") {
-        setFieldError(item.el, `${item.name} wajib diisi.`);
-        await showDialog({ title: "Data Belum Lengkap", message: `Harap isi kolom ${item.name} pada ${prodLabel}.` });
-        return;
-      }
-      if (item.str.includes(",")) {
-        setFieldError(item.el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
-        await showDialog({
-          title: "Format Desimal Tidak Valid",
-          message: `Nilai "${item.str}" pada ${item.name} (${prodLabel}) menggunakan koma.\n\nGunakan tanda titik (.) sebagai pemisah desimal. Contoh: 4.5.`
-        });
-        return;
-      }
-      if (!isValidDotNumber(item.str)) {
-        setFieldError(item.el, `${item.name} wajib berupa angka.`);
-        await showDialog({
-          title: `Nilai ${item.name} Tidak Valid`,
-          message: `Kolom ${item.name} pada ${prodLabel} harus berisi angka valid.`
-        });
-        return;
-      }
-    }
-
-    const numChecks = [
-      { str: rpmStr, name: "RPM Extruder", el: inpRpm },
-      { str: feedingStr, name: "Feeding", el: inpFeeding }
-    ];
-
-    for (const item of numChecks) {
-      if (item.str === "") {
-        setFieldError(item.el, `${item.name} wajib diisi.`);
-        await showDialog({ title: "Data Belum Lengkap", message: `Harap isi kolom ${item.name} pada ${prodLabel}.` });
-        return;
-      }
-      if (item.str.includes(",")) {
-        setFieldError(item.el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
-        await showDialog({
-          title: "Format Angka Tidak Valid",
-          message: `Nilai "${item.str}" pada ${item.name} (${prodLabel}) menggunakan koma. Gunakan tanda titik (.) untuk desimal.`
-        });
-        return;
-      }
-      if (!isValidDotNumber(item.str)) {
-        setFieldError(item.el, `${item.name} wajib berupa angka.`);
-        await showDialog({
-          title: `${item.name} Wajib Angka`,
-          message: `Kolom ${item.name} pada ${prodLabel} hanya boleh berisi angka.`
-        });
-        return;
-      }
-    }
-
-    const speed = Number(speedStr);
-    const output = Number(outputStr);
-    const waste = Number(wasteStr);
-    const rpm = Number(rpmStr);
-    const feeding = Number(feedingStr);
-
-    if (lossBlocks[idx]) {
-      const trList = lossBlocks[idx].querySelectorAll(".loss-tr");
-      for (let rIdx = 0; rIdx < trList.length; rIdx++) {
-        const tr = trList[rIdx];
-        const rowNum = rIdx + 1;
-        const dariH = tr.querySelector(".sel-dari-h");
-        const dariM = tr.querySelector(".sel-dari-m");
-        const sampaiH = tr.querySelector(".sel-sampai-h");
-        const sampaiM = tr.querySelector(".sel-sampai-m");
-        const inpKet = tr.querySelector(".inp-ket-kegiatan");
-        const inpTipe = tr.querySelector(".inp-tipe-loss");
-
-        const sStr = getTimeString(dariH, dariM);
-        const eStr = getTimeString(sampaiH, sampaiM);
-        const durasi = Number(tr.querySelector(".inp-menit-loss").value) || 0;
-        const ket = inpKet.value.trim().toLowerCase();
-        inpKet.value = ket;
-        const kategori = inpTipe.value;
-
-        if (hasPartialTime(dariH, dariM) || hasPartialTime(sampaiH, sampaiM)) {
-          await showDialog({
-            title: "Format Jam Belum Lengkap",
-            message: `Pada ${prodLabel} baris ke-${rowNum}, harap lengkapi pilihan jam dan menit.`
-          });
-          return;
-        }
-
-        if (sStr && !eStr) {
-          await showDialog({
-            title: "Jam Selesai Belum Diisi",
-            message: `Pada ${prodLabel} baris ke-${rowNum}, waktu mulai (${sStr}) sudah diisi tetapi waktu selesai masih kosong.\n\nJika aktivitas sudah selesai di baris sebelumnya, klik tombol "×" di samping jam ${sStr} untuk mengosongkannya.`
-          });
-          return;
-        }
-
-        if (!sStr && eStr) {
-          await showDialog({
-            title: "Jam Mulai Belum Diisi",
-            message: `Pada ${prodLabel} baris ke-${rowNum}, waktu selesai (${eStr}) sudah diisi tetapi waktu mulai masih kosong.`
-          });
-          return;
-        }
-
-        const hasTime = Boolean(sStr && eStr);
-        const hasDesc = Boolean(ket);
-        const hasType = Boolean(kategori);
-
-        if (hasTime || hasDesc || hasType) {
-          if (!hasTime) {
-            await showDialog({
-              title: "Rentang Waktu Belum Diisi",
-              message: `Pada ${prodLabel} baris ke-${rowNum}, keterangan atau tipe loss sudah diisi tetapi jam mulai dan selesai masih kosong.`
-            });
-            return;
-          }
-
-          if (!hasDesc && !hasType) {
-            await showDialog({
-              title: "Detail Aktivitas Belum Diisi",
-              message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap isi Keterangan Kegiatan dan pilih Tipe Losses.`
-            });
-            return;
-          }
-
-          if (!hasDesc) {
-            await showDialog({
-              title: "Keterangan Kegiatan Kosong",
-              message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap isi Keterangan Kegiatan.`
-            });
-            return;
-          }
-
-          if (!hasType) {
-            await showDialog({
-              title: "Tipe Losses Belum Dipilih",
-              message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap pilih Tipe Losses (atau pilih RUN jika mesin beroperasi normal).`
-            });
-            return;
-          }
-        }
-
-        if (kategori && durasi > 0) {
-          losses.push({
-            produk: rawProduk,
-            dari: sStr,
-            sampai: eStr,
-            durasi,
-            keterangan: ket,
-            kategori
-          });
-        }
-      }
-    }
-
-    if (workingTimeProd <= 0) {
-      await showDialog({
-        title: "Working Time Masih 0 Menit",
-        message: `Working Time untuk ${prodLabel} (${rawProduk}) masih 0 menit.\n\nPastikan log aktivitas RUN pada tabel di bawah sudah memiliki jam mulai dan jam selesai.`
-      });
-      return;
-    }
-
-    totalWorkingTime += workingTimeProd;
-    produksi.push({ produk: rawProduk, speed, output, waste, workingTimeProd, rpm, feeding });
-  }
-
-  const confirmed = await showDialog({
-    title: "Konfirmasi Simpan Laporan",
-    message: `Simpan laporan Area ${areaSelected} — Mesin ${mesin} (${shift})?\n\n• Tanggal: ${tanggalDisplay} (Week ${week})\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Log Aktivitas: ${losses.length} entri`,
-    confirmText: "Simpan Laporan",
-    cancelText: "Periksa Kembali"
-  });
-
-  if (!confirmed) return;
+  const btnSubmit = document.getElementById("btnSubmitForm");
+  isSubmitting = true;
+  if (btnSubmit) btnSubmit.disabled = true;
 
   try {
+    const inpTanggalDisplay = document.getElementById("inpTanggalDisplay");
+    const inpShift = document.getElementById("inpShift");
+    const tanggalDisplay = inpTanggalDisplay.value.trim();
+    const tanggal = display2ToIsoDate(tanggalDisplay);
+    const week = document.getElementById("inpWeek").value;
+    const areaSelected = document.getElementById("inpAreaSpesifik")?.value || currentState.initData.divisionInfo.nama;
+    const mesin = document.getElementById("inpMesin").value;
+    const shift = inpShift.value;
+    const inpOperatorEl = document.getElementById("inpOperator");
+    const operator = inpOperatorEl.value.trim().toUpperCase();
+    inpOperatorEl.value = operator;
+    const inputBy = currentState.user?.nama || "";
+
+    if (!tanggal) {
+      setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yy (contoh: 14/12/26).");
+      await showDialog({
+        title: "Tanggal Produksi Tidak Valid",
+        message: "Harap isi Tanggal Produksi dengan format dd/mm/yy (contoh: 14/12/26)."
+      });
+      return;
+    }
+
+    if (!shift) {
+      setFieldError(inpShift, "Harap pilih Shift terlebih dahulu.");
+      await showDialog({
+        title: "Shift Belum Dipilih",
+        message: "Harap pilih Shift (SHIFT 1, SHIFT 2, atau SHIFT 3) secara manual sebelum menyimpan laporan."
+      });
+      return;
+    }
+
+    const shiftNumKey = shift.replace(/^SHIFT\s*/i, "").trim();
+    if (!isTrainingDiv && usedShiftsMap[shiftNumKey]) {
+      const info = usedShiftsMap[shiftNumKey];
+      setFieldError(inpShift, `${shift} sudah diinput (${info.operator || "-"}).`);
+      await showDialog({
+        title: "Shift Sudah Pernah Diinput",
+        message: `Laporan Tanggal ${tanggalDisplay}, Mesin ${mesin}, ${shift} sudah tercatat!\n\n• Operator tercatat: ${info.operator || "-"}\n• Diinput oleh: ${info.inputBy || "-"}\n\nSilakan pilih Shift lain yang belum diinput.`
+      });
+      return;
+    }
+
+    if (!operator) {
+      await showDialog({
+        title: "Identitas Produksi Belum Lengkap",
+        message: "Harap isi Nama Operator terlebih dahulu."
+      });
+      return;
+    }
+
+    const prodRows = document.querySelectorAll(".prod-row");
+    const lossBlocks = document.querySelectorAll(".loss-block");
+
+    const produksi = [];
+    const losses = [];
+    let totalWorkingTime = 0;
+
+    for (let idx = 0; idx < prodRows.length; idx++) {
+      const row = prodRows[idx];
+      const prodLabel = `Produk ${idx + 1}`;
+
+      const inpProduk = row.querySelector(".inp-produk");
+      const inpSpeed = row.querySelector(".inp-speed");
+      const inpOutput = row.querySelector(".inp-output");
+      const inpWaste = row.querySelector(".inp-waste");
+      const inpRpm = row.querySelector(".inp-rpm");
+      const inpFeeding = row.querySelector(".inp-feeding");
+
+      inpProduk.value = inpProduk.value.toUpperCase();
+      const rawProduk = inpProduk.value;
+      const speedStr = inpSpeed.value.trim();
+      const outputStr = inpOutput.value.trim();
+      const wasteStr = inpWaste.value.trim();
+      const workingTimeProd = Number(row.querySelector(".inp-wt-prod").value) || 0;
+      const rpmStr = inpRpm.value.trim();
+      const feedingStr = inpFeeding.value.trim();
+
+      if (!rawProduk) {
+        setFieldError(inpProduk, "Kode item wajib diisi.");
+        await showDialog({ title: "Kode Item Kosong", message: `Harap isi Kode Item Produk pada ${prodLabel}.` });
+        return;
+      }
+      if (!isValidItemCode(rawProduk)) {
+        setFieldError(inpProduk, 'Tulis menyambung (huruf & angka saja, tanpa spasi, "-", atau "_").');
+        await showDialog({
+          title: "Format Kode Item Tidak Valid",
+          message: `Kode item "${rawProduk}" pada ${prodLabel} tidak sesuai standar.\n\nGunakan huruf kapital dan angka yang menyambung tanpa spasi, tanda hubung (-), atau garis bawah (_). Contoh: MBBK7501.`
+        });
+        return;
+      }
+
+      const decChecks = [
+        { str: speedStr, name: "Speed (kg/menit)", el: inpSpeed },
+        { str: outputStr, name: "Output (kg)", el: inpOutput },
+        { str: wasteStr, name: "Residu / Waste (kg)", el: inpWaste }
+      ];
+
+      for (const item of decChecks) {
+        if (item.str === "") {
+          setFieldError(item.el, `${item.name} wajib diisi.`);
+          await showDialog({ title: "Data Belum Lengkap", message: `Harap isi kolom ${item.name} pada ${prodLabel}.` });
+          return;
+        }
+        if (item.str.includes(",")) {
+          setFieldError(item.el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
+          await showDialog({
+            title: "Format Desimal Tidak Valid",
+            message: `Nilai "${item.str}" pada ${item.name} (${prodLabel}) menggunakan koma.\n\nGunakan tanda titik (.) sebagai pemisah desimal. Contoh: 4.5.`
+          });
+          return;
+        }
+        if (!isValidDotNumber(item.str)) {
+          setFieldError(item.el, `${item.name} wajib berupa angka.`);
+          await showDialog({
+            title: `Nilai ${item.name} Tidak Valid`,
+            message: `Kolom ${item.name} pada ${prodLabel} harus berisi angka valid.`
+          });
+          return;
+        }
+      }
+
+      const numChecks = [
+        { str: rpmStr, name: "RPM Extruder", el: inpRpm },
+        { str: feedingStr, name: "Feeding", el: inpFeeding }
+      ];
+
+      for (const item of numChecks) {
+        if (item.str === "") {
+          setFieldError(item.el, `${item.name} wajib diisi.`);
+          await showDialog({ title: "Data Belum Lengkap", message: `Harap isi kolom ${item.name} pada ${prodLabel}.` });
+          return;
+        }
+        if (item.str.includes(",")) {
+          setFieldError(item.el, 'Gunakan titik "." untuk desimal, bukan koma ",".');
+          await showDialog({
+            title: "Format Angka Tidak Valid",
+            message: `Nilai "${item.str}" pada ${item.name} (${prodLabel}) menggunakan koma. Gunakan tanda titik (.) untuk desimal.`
+          });
+          return;
+        }
+        if (!isValidDotNumber(item.str)) {
+          setFieldError(item.el, `${item.name} wajib berupa angka.`);
+          await showDialog({
+            title: `${item.name} Wajib Angka`,
+            message: `Kolom ${item.name} pada ${prodLabel} hanya boleh berisi angka.`
+          });
+          return;
+        }
+      }
+
+      const speed = Number(speedStr);
+      const output = Number(outputStr);
+      const waste = Number(wasteStr);
+      const rpm = Number(rpmStr);
+      const feeding = Number(feedingStr);
+
+      if (lossBlocks[idx]) {
+        const trList = lossBlocks[idx].querySelectorAll(".loss-tr");
+        for (let rIdx = 0; rIdx < trList.length; rIdx++) {
+          const tr = trList[rIdx];
+          const rowNum = rIdx + 1;
+          const dariH = tr.querySelector(".sel-dari-h");
+          const dariM = tr.querySelector(".sel-dari-m");
+          const sampaiH = tr.querySelector(".sel-sampai-h");
+          const sampaiM = tr.querySelector(".sel-sampai-m");
+          const inpKet = tr.querySelector(".inp-ket-kegiatan");
+          const inpTipe = tr.querySelector(".inp-tipe-loss");
+
+          const sStr = getTimeString(dariH, dariM);
+          const eStr = getTimeString(sampaiH, sampaiM);
+          const durasi = Number(tr.querySelector(".inp-menit-loss").value) || 0;
+          const ket = inpKet.value.trim().toLowerCase();
+          inpKet.value = ket;
+          const kategori = inpTipe.value;
+
+          if (hasPartialTime(dariH, dariM) || hasPartialTime(sampaiH, sampaiM)) {
+            await showDialog({
+              title: "Format Jam Belum Lengkap",
+              message: `Pada ${prodLabel} baris ke-${rowNum}, harap lengkapi pilihan jam dan menit.`
+            });
+            return;
+          }
+
+          if (sStr && !eStr) {
+            await showDialog({
+              title: "Jam Selesai Belum Diisi",
+              message: `Pada ${prodLabel} baris ke-${rowNum}, waktu mulai (${sStr}) sudah diisi tetapi waktu selesai masih kosong.\n\nJika aktivitas sudah selesai di baris sebelumnya, klik tombol "×" di samping jam ${sStr} untuk mengosongkannya.`
+            });
+            return;
+          }
+
+          if (!sStr && eStr) {
+            await showDialog({
+              title: "Jam Mulai Belum Diisi",
+              message: `Pada ${prodLabel} baris ke-${rowNum}, waktu selesai (${eStr}) sudah diisi tetapi waktu mulai masih kosong.`
+            });
+            return;
+          }
+
+          const hasTime = Boolean(sStr && eStr);
+          const hasDesc = Boolean(ket);
+          const hasType = Boolean(kategori);
+
+          if (hasTime || hasDesc || hasType) {
+            if (!hasTime) {
+              await showDialog({
+                title: "Rentang Waktu Belum Diisi",
+                message: `Pada ${prodLabel} baris ke-${rowNum}, keterangan atau tipe loss sudah diisi tetapi jam mulai dan selesai masih kosong.`
+              });
+              return;
+            }
+
+            if (!hasDesc && !hasType) {
+              await showDialog({
+                title: "Detail Aktivitas Belum Diisi",
+                message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap isi Keterangan Kegiatan dan pilih Tipe Losses.`
+              });
+              return;
+            }
+
+            if (!hasDesc) {
+              await showDialog({
+                title: "Keterangan Kegiatan Kosong",
+                message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap isi Keterangan Kegiatan.`
+              });
+              return;
+            }
+
+            if (!hasType) {
+              await showDialog({
+                title: "Tipe Losses Belum Dipilih",
+                message: `Pada ${prodLabel} baris ke-${rowNum} (${sStr}–${eStr}), harap pilih Tipe Losses (atau pilih RUN jika mesin beroperasi normal).`
+              });
+              return;
+            }
+          }
+
+          if (kategori && durasi > 0) {
+            losses.push({
+              produk: rawProduk,
+              dari: sStr,
+              sampai: eStr,
+              durasi,
+              keterangan: ket,
+              kategori
+            });
+          }
+        }
+      }
+
+      if (workingTimeProd <= 0) {
+        await showDialog({
+          title: "Working Time Masih 0 Menit",
+          message: `Working Time untuk ${prodLabel} (${rawProduk}) masih 0 menit.\n\nPastikan log aktivitas RUN pada tabel di bawah sudah memiliki jam mulai dan jam selesai.`
+        });
+        return;
+      }
+
+      totalWorkingTime += workingTimeProd;
+      produksi.push({ produk: rawProduk, speed, output, waste, workingTimeProd, rpm, feeding });
+    }
+
+    const confirmed = await showDialog({
+      title: "Konfirmasi Simpan Laporan",
+      message: `Pastikan Tanggal, Mesin, dan Shift sudah sesuai sebelum menyimpan.\n\n• Tanggal: ${tanggalDisplay} (Week ${week})\n• Area / Mesin: ${areaSelected} — ${mesin}\n• Shift: ${shift}\n• Pelapor: ${inputBy}\n• Operator: ${operator}\n• Jumlah Produk: ${produksi.length} item\n• Total Working Time: ${totalWorkingTime} menit\n• Log Aktivitas: ${losses.length} entri`,
+      confirmText: "Simpan Laporan",
+      cancelText: "Periksa Kembali"
+    });
+
+    if (!confirmed) return;
+
     const payload = {
       action: "submit_production",
       divisi: currentState.activeDivisi,
@@ -1423,5 +1656,10 @@ async function handleSubmitForm() {
     initForm(currentState);
   } catch (err) {
     await showDialog({ title: "Gagal Menyimpan", message: err.message });
+    // Segarkan status shift apabila gagal karena sudah diinput user lain
+    scheduleRefreshUsedShifts(0, true);
+  } finally {
+    isSubmitting = false;
+    if (btnSubmit) btnSubmit.disabled = false;
   }
 }
