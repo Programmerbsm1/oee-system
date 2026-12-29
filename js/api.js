@@ -2,7 +2,7 @@ import { CONFIG } from "./config.js";
 
 function injectDialogStyles() {
   const existing = document.getElementById("proDialogStyles");
-  if (existing) existing.remove();
+  if (existing) return;
 
   const style = document.createElement("style");
   style.id = "proDialogStyles";
@@ -282,17 +282,43 @@ function initLogoutGuard() {
 
 initLogoutGuard();
 
-export async function apiGet(params = {}, loadingText = "Memuat data...") {
-  showLoading(loadingText);
+async function fetchJsonSafe(url, options = {}, timeoutMs = 35000, timeoutMsg = "") {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    const rawText = await res.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      throw new Error(
+        "Server sedang padat menerima banyak akses bersamaan. Mohon tunggu 5–10 detik lalu coba lagi."
+      );
+    }
+    if (!data.success) throw new Error(data.message || "Terjadi kesalahan pada server.");
+    return data;
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error(
+        timeoutMsg || "Waktu tunggu habis. Mohon periksa koneksi internet dan coba beberapa saat lagi."
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function apiGet(params = {}, loadingText = "Memuat data...", options = {}) {
+  const { silent = false, timeoutMs = 35000 } = options;
+  if (!silent) showLoading(loadingText);
   try {
     const pin = sessionStorage.getItem("oee_pin") || params.pin || "";
     const query = new URLSearchParams({ ...params, pin }).toString();
-    const res = await fetch(`${CONFIG.API_URL}?${query}`);
-    const data = await res.json();
-    if (!data.success) throw new Error(data.message || "Terjadi kesalahan pada server.");
-    return data;
+    return await fetchJsonSafe(`${CONFIG.API_URL}?${query}`, {}, timeoutMs);
   } finally {
-    hideLoading();
+    if (!silent) hideLoading();
   }
 }
 
@@ -300,14 +326,16 @@ export async function apiPost(payload = {}, loadingText = "Menyimpan data...") {
   showLoading(loadingText);
   try {
     const pin = sessionStorage.getItem("oee_pin") || payload.pin || "";
-    const res = await fetch(CONFIG.API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ ...payload, pin })
-    });
-    const data = await res.json();
-    if (!data.success) throw new Error(data.message || "Gagal menyimpan data.");
-    return data;
+    return await fetchJsonSafe(
+      CONFIG.API_URL,
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, pin })
+      },
+      90000,
+      "Waktu tunggu simpan habis. JANGAN langsung klik Simpan ulang — cek dulu apakah data sudah masuk agar tidak double input."
+    );
   } finally {
     hideLoading();
   }
