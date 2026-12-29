@@ -7,7 +7,7 @@ export const CONFIG = {
     { kode: "BLACK", nama: "Black", mesin: ["SHJ75", "TE75"] },
     { kode: "WHITE", nama: "White", mesin: ["SHJ50", "SHJ72"] },
     { kode: "COLOR", nama: "Color Reguler", mesin: ["SHJ50D"] },
-    { kode: "SPC", nama: "SPC", mesin: ["SHJ30D5"] },
+    { kode: "SPC", nama: "SPC", mesin: ["SHJ36D5"] },
     { kode: "ADD", nama: "Additive", mesin: ["TE65"] },
     { kode: "FC", nama: "FC", mesin: ["FC1"] },
     { kode: "GUDANG", nama: "Gudang", mesin: ["PM500A"] }
