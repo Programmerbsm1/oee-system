@@ -7,6 +7,7 @@ let isSubmitting = false;
 // State status shift terpakai (Tanggal + Mesin)
 let usedShiftsMap = {};
 let isTrainingDiv = false;
+let shiftStatusReady = false;
 let shiftCheckSeq = 0;
 let shiftCheckTimer = null;
 let lastCheckedKey = "";
@@ -151,23 +152,79 @@ function resetShiftOptionsUI() {
   });
 }
 
+function updateShiftHintBySelection(resetInfo = null) {
+  if (isTrainingDiv) {
+    setShiftHint("Mode TRAINING — semua shift boleh diinput berulang.", "");
+    return;
+  }
+  if (!shiftStatusReady) return;
+
+  const inpShift = document.getElementById("inpShift");
+  if (!inpShift) return;
+
+  const selectedVal = inpShift.value;
+  const usedKeys = ["1", "2", "3"].filter((n) => Boolean(usedShiftsMap[n]));
+  const usedLabels = usedKeys.map(
+    (n) => `Shift ${n} (${usedShiftsMap[n].operator || "-"})`
+  );
+
+  if (usedKeys.length >= 3) {
+    setShiftHint(
+      "Semua shift (1, 2, 3) sudah diinput untuk tanggal & mesin ini.",
+      "is-danger"
+    );
+    return;
+  }
+
+  if (resetInfo) {
+    setShiftHint(
+      `${resetInfo.shiftLabel} sudah tercatat (${resetInfo.operator}) pada tanggal & mesin ini. Pilih shift lain.`,
+      "is-warn"
+    );
+    return;
+  }
+
+  if (selectedVal) {
+    const num = selectedVal.replace(/^SHIFT\s*/i, "").trim();
+    if (usedShiftsMap[num]) {
+      setShiftHint(
+        `${selectedVal} sudah tercatat (${usedShiftsMap[num].operator || "-"}). Pilih shift lain.`,
+        "is-warn"
+      );
+    } else {
+      setShiftHint(
+        `${selectedVal} tersedia untuk tanggal & mesin ini.`,
+        "is-ok"
+      );
+    }
+    return;
+  }
+
+  if (usedLabels.length > 0) {
+    setShiftHint(
+      `Sudah tercatat: ${usedLabels.join(", ")} — pilih shift yang tersedia.`,
+      "is-warn"
+    );
+  } else {
+    setShiftHint("Belum ada laporan untuk tanggal & mesin ini.", "is-ok");
+  }
+}
+
 function applyUsedShiftsUI(usedMap) {
   const inpShift = document.getElementById("inpShift");
   if (!inpShift) return;
 
+  usedShiftsMap = usedMap || {};
   const prevValue = inpShift.value;
   let wasReset = false;
-  const usedLabels = [];
 
   ["1", "2", "3"].forEach((n) => {
     const opt = inpShift.querySelector(`option[value="SHIFT ${n}"]`);
     if (!opt) return;
-    const info = usedMap[n];
+    const info = usedShiftsMap[n];
     if (info && !isTrainingDiv) {
-      const opText = info.operator || "-";
       opt.disabled = true;
-      opt.textContent = `SHIFT ${n} — Sudah diinput (${opText})`;
-      usedLabels.push(`Shift ${n} (${opText})`);
+      opt.textContent = `SHIFT ${n} — Sudah diinput (${info.operator || "-"})`;
       if (prevValue === `SHIFT ${n}`) {
         inpShift.value = "";
         wasReset = true;
@@ -180,23 +237,10 @@ function applyUsedShiftsUI(usedMap) {
 
   if (wasReset) {
     const prevNum = prevValue.replace(/^SHIFT\s*/i, "").trim();
-    const op = usedMap[prevNum]?.operator || "-";
-    setShiftHint(
-      `${prevValue} sudah tercatat (${op}) pada tanggal & mesin ini. Pilih shift lain.`,
-      "is-warn"
-    );
-  } else if (usedLabels.length >= 3) {
-    setShiftHint(
-      "Semua shift (1, 2, 3) sudah diinput untuk tanggal & mesin ini.",
-      "is-danger"
-    );
-  } else if (usedLabels.length > 0) {
-    setShiftHint(
-      `Sudah tercatat: ${usedLabels.join(", ")} — pilih shift yang belum diinput.`,
-      "is-warn"
-    );
+    const op = usedShiftsMap[prevNum]?.operator || "-";
+    updateShiftHintBySelection({ shiftLabel: prevValue, operator: op });
   } else {
-    setShiftHint("Belum ada laporan untuk tanggal & mesin ini.", "is-ok");
+    updateShiftHintBySelection();
   }
 }
 
@@ -218,6 +262,7 @@ async function refreshUsedShifts(force = false) {
 
   if (isTrainingDiv) {
     usedShiftsMap = {};
+    shiftStatusReady = true;
     lastCheckedKey = "";
     resetShiftOptionsUI();
     setShiftHint("Mode TRAINING — semua shift boleh diinput berulang.", "");
@@ -230,6 +275,7 @@ async function refreshUsedShifts(force = false) {
   if (!tanggal || !mesin) {
     shiftCheckSeq++;
     usedShiftsMap = {};
+    shiftStatusReady = false;
     lastCheckedKey = "";
     resetShiftOptionsUI();
     setShiftHint("", "");
@@ -242,6 +288,7 @@ async function refreshUsedShifts(force = false) {
   const mySeq = ++shiftCheckSeq;
   lastCheckedKey = key;
   usedShiftsMap = {};
+  shiftStatusReady = false;
   resetShiftOptionsUI();
   setFieldError(inpShift, "");
   setShiftHint("Memeriksa shift yang sudah diinput...", "is-loading");
@@ -257,17 +304,20 @@ async function refreshUsedShifts(force = false) {
     if (res.isTraining) {
       isTrainingDiv = true;
       usedShiftsMap = {};
+      shiftStatusReady = true;
       resetShiftOptionsUI();
       setShiftHint("Mode TRAINING — semua shift boleh diinput berulang.", "");
       return;
     }
 
     usedShiftsMap = res.usedShifts || {};
+    shiftStatusReady = true;
     applyUsedShiftsUI(usedShiftsMap);
   } catch (err) {
     if (mySeq !== shiftCheckSeq) return;
     lastCheckedKey = "";
     usedShiftsMap = {};
+    shiftStatusReady = false;
     resetShiftOptionsUI();
     setShiftHint(
       "Status shift belum terbaca (validasi duplikat tetap dicek saat simpan).",
@@ -281,6 +331,7 @@ export function initForm(appState) {
   hasUnsavedChanges = false;
   isSubmitting = false;
   usedShiftsMap = {};
+  shiftStatusReady = false;
   lastCheckedKey = "";
   clearTimeout(shiftCheckTimer);
   shiftCheckSeq++;
@@ -902,6 +953,7 @@ export function initForm(appState) {
       shiftCheckSeq++;
       clearTimeout(shiftCheckTimer);
       usedShiftsMap = {};
+      shiftStatusReady = false;
       lastCheckedKey = "";
       resetShiftOptionsUI();
       setShiftHint("", "");
@@ -915,6 +967,7 @@ export function initForm(appState) {
       setFieldError(inpTanggalDisplay, "Format tanggal wajib dd/mm/yy (contoh: 14/12/26).");
       shiftCheckSeq++;
       usedShiftsMap = {};
+      shiftStatusReady = false;
       lastCheckedKey = "";
       resetShiftOptionsUI();
       setShiftHint("", "");
@@ -930,6 +983,7 @@ export function initForm(appState) {
 
   inpShift.addEventListener("change", () => {
     setFieldError(inpShift, "");
+    updateShiftHintBySelection();
   });
 
   inpPolaShift.addEventListener("change", recalculateAll);
