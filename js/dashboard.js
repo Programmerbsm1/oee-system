@@ -1307,7 +1307,7 @@ function populateAllChartFilters() {
 
   const bulanSet = new Set();
   const mesinSet = new Set(
-    selectedAreaScope === "SPC" ? ["SHJ30D5"] :
+    selectedAreaScope === "SPC" ? ["SHJ36D5"] :
     selectedAreaScope === "Additive" ? ["TE65"] :
     (rawPayload?.defaultMachines || [])
   );
