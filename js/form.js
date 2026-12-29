@@ -741,7 +741,7 @@ export function initForm(appState) {
 
   if (inpAreaSpesifik && inpMesin) {
     const areaMachineMap = {
-      SPC: ["SHJ30D5"],
+      SPC: ["SHJ36D5"],
       Additive: ["TE65"]
     };
 
@@ -754,7 +754,7 @@ export function initForm(appState) {
     };
 
     inpAreaSpesifik.addEventListener("change", syncMesinByArea);
-    syncMesinByArea(); // Jalankan langsung saat form pertama kali dibuka (default SPC -> SHJ30D5)
+    syncMesinByArea(); // Jalankan langsung saat form pertama kali dibuka (default SPC -> SHJ36D5)
   }
 }
 
