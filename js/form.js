@@ -943,7 +943,7 @@ export function initForm(appState) {
   const inpAreaSpesifik = document.getElementById("inpAreaSpesifik");
   if (inpAreaSpesifik && inpMesin) {
     const areaMachineMap = {
-      SPC: ["SHJ30D5"],
+      SPC: ["SHJ36D5"],
       Additive: ["TE65"]
     };
 
